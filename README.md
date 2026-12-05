@@ -44,7 +44,7 @@ Raportai (visiems): SALUTE, SITRAP, MEDEVAC (9 eilutės), LOGASREQ, ugnies iškv
 ## Paleidimas (vieną kartą)
 
 1. Šiame repo: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-2. Kiekvienas `main` šakos atnaujinimas automatiškai paskelbia programėlę adresu `https://<savininkas>.github.io/<repo>/`.
+2. Kiekvienas `master` (numatytosios) šakos atnaujinimas automatiškai paskelbia programėlę adresu `https://<savininkas>.github.io/<repo>/`.
 3. BV telefone: atidaryk adresą → „Bendrinti“ → „Į pradžios ekraną“ (iPhone) arba „Įdiegti programą“ (Android).
 4. BV programėlėje: **Daugiau → Sinchronizacija → Skelbimas internetu** – įvesk GitHub raktą (fine-grained token tik šiam repo, *Contents: Read and write*).
 
