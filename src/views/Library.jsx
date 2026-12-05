@@ -8,6 +8,31 @@ import { can, editSection, go } from '../lib/hooks.js';
 import { randomId } from '../lib/crypto.js';
 import { DUTIES, ROLES, ROLE_ORDER } from '../lib/templates.js';
 import { drillDoc } from './Eiga.jsx';
+import { missionText } from './Mission.jsx';
+import { newPackage, withSection, squads } from '../lib/pkg.js';
+import { missionTemplate, MISSION_TYPES } from '../lib/templates.js';
+import { exampleMission } from '../lib/orderExamples.js';
+
+// Pavyzdinis įsakymas kaip bibliotekos dokumentas (tas pats tekstas, kurį BV siunčia per Signal)
+function exampleDoc(type) {
+  let pkg = newPackage({ name: '1 būrys', bvName: 'V. Pavardenis', bvRank: 'krn.' });
+  delete pkg._bvId;
+  pkg = withSection(pkg, 'mission', () => exampleMission(type, missionTemplate(type), squads(pkg).map((u) => u.id)));
+  const lines = missionText(pkg).split('\n');
+  const md = [`# Pavyzdinis įsakymas: ${MISSION_TYPES[type].label.toLowerCase()}`, '', '*Sugalvotas scenarijus mokymuisi. Tą patį gali įsikelti į savo misiją: Įsakymas → Redaguoti → Užpildyti pavyzdžiu.*', ''];
+  lines.forEach((l, i) => {
+    if (i < 2) l.trim() && md.push(`**${l}**`, '');
+    else if (!l.trim()) md.push('');
+    else if (/^(\d\. )?[A-ZĄČĘĖĮŠŲŪŽ ()!,]+$/.test(l) && l === l.toUpperCase()) md.push(`## ${l}`, '');
+    else if (/^[a-d]\. /.test(l)) md.push(`### ${l}`, '');
+    else {
+      const ind = l.match(/^ */)[0].length;
+      const t = l.trim().replace(/^([^:–]{2,60}): /, '**$1:** ');
+      md.push(`${ind >= 4 ? '  - ' : '- '}${t}`);
+    }
+  });
+  return md.join('\n');
+}
 
 const files = import.meta.glob('../library/*.md', { query: '?raw', import: 'default', eager: true });
 
@@ -30,7 +55,8 @@ export function builtinDocs() {
     ...['gynyba', 'puolimas', 'pasala'].map((t) => {
       const md = drillDoc(t);
       return { id: 'b-eiga-' + t, title: titleOf(md), md, builtin: true };
-    })
+    }),
+    ...['gynyba', 'puolimas', 'pasala'].map((t) => ({ id: 'b-pavyzdys-' + t, title: `Pavyzdinis įsakymas: ${MISSION_TYPES[t].label.toLowerCase()}`, md: null, gen: () => exampleDoc(t), builtin: true }))
   );
   return docs;
 }
@@ -113,7 +139,7 @@ export function Library({ doc }) {
           }
         />
         <main class="page">
-          <Md text={d.md} />
+          <Md text={d.md ?? d.gen?.()} />
           {editable && !d.builtin && (
             <button
               class="btn-danger btn-sm"
@@ -134,7 +160,7 @@ export function Library({ doc }) {
   }
 
   const ql = q.trim().toLowerCase();
-  const match = (d) => !ql || d.title.toLowerCase().includes(ql) || d.md.toLowerCase().includes(ql);
+  const match = (d) => !ql || d.title.toLowerCase().includes(ql) || (d.md || '').toLowerCase().includes(ql);
 
   return (
     <>

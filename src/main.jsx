@@ -5,6 +5,17 @@ import { App } from './app.jsx';
 import { load } from './lib/store.js';
 import { startAutoSync } from './lib/sync.js';
 
+// Chromium naršyklės (Chrome, Brave, Edge, Samsung) leidžia pasiūlyti diegimą iš programos
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  window.__bip = e;
+  window.dispatchEvent(new Event('burys-install'));
+});
+window.addEventListener('appinstalled', () => {
+  window.__bip = null;
+  window.dispatchEvent(new Event('burys-install'));
+});
+
 async function boot() {
   await load();
   render(<App />, document.getElementById('app'));

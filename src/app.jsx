@@ -7,6 +7,9 @@ import { Welcome, JoinView } from './views/Onboarding.jsx';
 import { Home } from './views/Home.jsx';
 import { MissionView, MissionEdit } from './views/Mission.jsx';
 import { Eiga } from './views/Eiga.jsx';
+import { Glossary } from './views/Glossary.jsx';
+import { Setup } from './views/Setup.jsx';
+import { TermHost } from './components/Terms.jsx';
 import { MapView } from './views/Map.jsx';
 import { Reports } from './views/Reports.jsx';
 import { More } from './views/More.jsx';
@@ -136,6 +139,12 @@ export function App() {
     case '':
       view = <Home me={me} />;
       break;
+    case 'pradzia':
+      view = <Setup />;
+      break;
+    case 'zodynas':
+      view = <Glossary />;
+      break;
     case 'eiga':
       view = <Eiga me={me} src={seg2} />;
       break;
@@ -183,6 +192,7 @@ export function App() {
     <>
       {view}
       <TabBar route={route} />
+      <TermHost />
       <ToastHost />
     </>
   );

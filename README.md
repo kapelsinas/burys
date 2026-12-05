@@ -12,6 +12,22 @@ Būrio valdymo programėlė (PWA) pratyboms: misija, rolės, sudėtis, ryšiai, 
 - **Sinchronizacija.** Paketas skelbiamas į šio repo šaką `data` (`p/<id>.burys`). Kiti jį parsisiunčia iš `raw.githubusercontent.com` kas 5 min., kai yra internetas. Be interneto – paketo failas per Signal arba pakeitimų kodas / QR.
 - **Hierarchija.** BV tvarko viską. Skyriaus vadas – savo skyrių (grandys, rolės, šaukiniai). BVP – personalo statusą, šaudmenis, inventorių ir pranešimus. Ryšininkas – ryšius. Kiekvienas skelbia tik savo dalį; sujungiama pagal naujausią kiekvienos dalies versiją.
 
+## Kovinis įsakymas
+
+Įsakymas pildomas pagal LKA būrio vado formą: antraštė, įvadas (motyvacija, saugumas, susėdimas, OBTF, maketas, organizacinė struktūra), orų / vietovės (OAKOC) / civilių (ASCOPE) analizė faktais ir išvadomis, 1–5 punktai ir vykdymo apibendrinimas. Prie kiekvieno lauko – „?“ su paaiškinimu ir pavyzdžiu. Užduotys skyriams, koordinaciniai taškai (iš žemėlapio) ir ryšių duomenys surenkami automatiškai. Yra pavyzdiniai įsakymai gynybai, puolimui ir pasalai (Redaguoti → Užpildyti pavyzdžiu, taip pat bibliotekoje).
+
+## Pirmas kartas būrio vadui
+
+Sukūrus būrį atsidaro vedlys: būrio pavadinimas ir skyrių skaičius → BVP, ryšininkas, paramedikas → skyrių sąrašai (pirmas – SKV, kiti du – grandžių vadai, rolę galima nurodyti po kablelio) → užduoties tipas → bendras kvietimo QR.
+
+## Slaptažodžiai
+
+Kiekvienas slaptažodis galioja nuo savo pradžios iki kito pradžios (pvz. vienas iki vidurnakčio, kitas po). Prie slaptažodžio galima pridėti vaizdinį – nuotraukas, kaip rodomas klausimas ir atsakymas.
+
+## Žodynas
+
+„Daugiau → Žodynas“ – santrumpos ir terminai. Tekstuose pabrauktą santrumpą galima bakstelti.
+
 ## Eiga – kas ką daro
 
 Gynyba, puolimas ir pasala turi standartines eigas (`src/lib/eigos.js`):
@@ -39,6 +55,8 @@ Raportai (visiems): SALUTE, SITRAP, MEDEVAC (9 eilutės), LOGASREQ, ugnies iškv
 
 - **Ženklai rankiniu būdu.** Taškai (objektas, sava pozicija, BVG, SP, kontrolinis taškas, RP/ORP, CCP, aprūpinimas, NU taikinys, priešas, kliūtis), linijos (kontaktinė, PL, LD, LOA, riba, žygio ir žvalgybos maršrutai su rodykle, atakos ašis, priešo kryptis, kliūčių linija) ir zonos (OR, objekto zona, susitelkimo rajonas, sektorius, naikinimo zona, priešo rajonas). Koordinatės įvedamos ranka: pilnas MGRS, be zonos (`LA 8091 3058`), trumpai (`809 305`) arba laipsniais. Galima ir bakstelėti žemėlapyje.
 - **Sluoksniai:** bendras, valdymo linijos, žvalgyba, priešas, ugnis, logistika/MED – kiekvienas karys gali juos slėpti savo telefone.
+- **MGRS / UTM tinklelis:** 1 km linijos su numeriais (arti), 10 km ir 100 km toliau, 100 km kvadrato pavadinimas. Bakstelėjus koordinates viršuje – MGRS / UTM / laipsniai.
+- **Mano koordinačių rinkiniai:** asmeniniai taškų sąrašai (tik telefone), įvedami ranka, iš žemėlapio ar įklijuojant sąrašą („Pavadinimas; 35U LA 80916 30589“). BV gali perkelti į bendrą žemėlapį.
 - **Vietos parinkimas žemėlapyje:** kiekviename koordinačių lauke (SALUTE, MEDEVAC, ugnies iškvietimas) – „Mano GPS“ arba „Žemėlapyje“: kryžiukas, bakstelėjimas arba ženklas iš sąrašo. Ugnies iškvietime POLAR ir SHIFT duomenys (kryptis tūkstantosiomis pagal tinklelį, atstumas, left/right, add/drop) apskaičiuojami automatiškai nuo stebėtojo vietos.
 - **Savi žemėlapiai:** BV įkelia kelias nuotraukas ar skaidres (topo lapą, C priedą, schemą) ir pririša jas prie koordinačių – dviem kampais arba dviem žinomais taškais. Paveikslėliai šifruojami ir keliauja atskirais failais, telefone veikia be interneto.
 

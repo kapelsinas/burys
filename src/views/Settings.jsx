@@ -5,6 +5,7 @@ import { Card, Field, Seg, Icon, toast } from '../components/ui.jsx';
 import { meOf, editSection } from '../lib/hooks.js';
 import { members, roleLabel } from '../lib/pkg.js';
 import { newKey } from '../lib/crypto.js';
+import { InstallSteps, isStandalone } from '../components/Install.jsx';
 
 export function Settings() {
   const s = useStore();
@@ -21,6 +22,12 @@ export function Settings() {
     <>
       <TopBar title="Nustatymai" back="/daugiau" />
       <main class="page stack">
+        {!isStandalone() && (
+          <Card title="Įdiegti programą">
+            <InstallSteps />
+          </Card>
+        )}
+
         <Card title="Tema">
           <Seg
             value={s.settings.theme || 'dark'}

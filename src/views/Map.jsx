@@ -9,6 +9,8 @@ import { KINDS, LAYERS, kindsOf, kindOf, normKind, pointSvg, lineStyle, areaStyl
 import { getAsset, putAsset, delAsset, prepareImage, overlaysOf, sealAsset, fetchMissingAssets, onAssetsChanged } from '../lib/assets.js';
 import { shareFile, copyText } from '../lib/sync.js';
 import { BASES, savedBase, setBaseLayer, normalizeFeature, featureCenter, drawFeatures, drawOverlays, meIcon, useGeo } from '../lib/mapdraw.js';
+import { drawGrid, fmtCoord, COORD_FMTS } from '../lib/mapgrid.js';
+import { PacksSheet, drawPacks } from '../components/Packs.jsx';
 
 const GEOM_LABEL = { point: 'Taškas', line: 'Linija', area: 'Zona' };
 const normalize = normalizeFeature;
@@ -316,7 +318,11 @@ function LayersSheet({ base, setBase, features, overlays, prefs, editable, onUpl
         <div>
           <div class="kicker" style="margin-bottom:6px">Pagrindas</div>
           <Seg value={base} onChange={setBase} options={Object.entries(BASES).map(([value, l]) => ({ value, label: l.label }))} />
-          <small style="display:block;margin-top:6px">Interneto žemėlapio plytelės išsaugomos telefone tik tas, kurias peržiūrėjai turėdamas ryšį.</small>
+          <label class="row" style="margin-top:8px">
+            <input type="checkbox" checked={s.settings.mapGrid !== false} onChange={(e) => setState({ settings: { ...s.settings, mapGrid: e.currentTarget.checked } })} />
+            <span>MGRS / UTM tinklelis (1 km)</span>
+          </label>
+          <small style="display:block;margin-top:6px">Plytelės lieka telefone tik peržiūrėtos su internetu.</small>
         </div>
 
         <div>
@@ -411,6 +417,8 @@ export function MapView() {
   const drawRef = useRef();
   const baseRef = useRef();
   const meRef = useRef();
+  const gridRef = useRef();
+  const packRef = useRef();
   const [base, setBase] = useState(savedBase);
   const [gps, setGps] = useState(false);
   const { pos, err } = useGeo(gps);
@@ -434,7 +442,9 @@ export function MapView() {
     L.control.attribution({ prefix: '<a href="https://leafletjs.com">Leaflet</a>' }).addTo(map);
     mapRef.current = map;
     ovRef.current = L.layerGroup().addTo(map);
+    gridRef.current = L.layerGroup().addTo(map);
     featRef.current = L.layerGroup().addTo(map);
+    packRef.current = L.layerGroup().addTo(map);
     drawRef.current = L.layerGroup().addTo(map);
     const pts = (features.length ? features.flatMap((f) => f.coords) : overlays.flatMap((o) => o.bounds)).map((c) => ({ lat: c[0], lon: c[1] }));
     const bb = bboxOf(pts);
@@ -443,6 +453,8 @@ export function MapView() {
     const upd = () => {
       setCtr({ ...map.getCenter(), z: map.getZoom() });
       el.current?.classList.toggle('far', map.getZoom() < 13);
+      if (getState().settings.mapGrid !== false) drawGrid(gridRef.current, map);
+      else gridRef.current.clearLayers();
     };
     map.on('moveend', upd);
     map.on('click', (e) => {
@@ -490,6 +502,13 @@ export function MapView() {
     draw.pts.forEach((p, i) => L.circleMarker(p, { radius: 7, color: '#fff', weight: 2, fillColor: '#ff1744', fillOpacity: 1 }).bindTooltip(String(i + 1), { permanent: true, direction: 'top', className: 'feat-label' }).addTo(g));
   }, [draw]);
 
+  // MGRS tinklelis ir mano rinkiniai
+  useEffect(() => {
+    if (s.settings.mapGrid !== false) drawGrid(gridRef.current, mapRef.current);
+    else gridRef.current.clearLayers();
+  }, [s.settings.mapGrid]);
+  useEffect(() => drawPacks(packRef.current, s.local.packs || []), [JSON.stringify(s.local.packs || [])]);
+
   // mano vieta
   useEffect(() => {
     const map = mapRef.current;
@@ -527,19 +546,20 @@ export function MapView() {
       <svg class="crosshair" viewBox="0 0 34 34" style={{ color: s.settings.theme === 'day' ? '#000' : '#fff' }}>
         <path d="M17 2v10M17 22v10M2 17h10M22 17h10" stroke="currentColor" stroke-width="2" />
       </svg>
-      <div class="map-info">
-        {pos && !draw ? (
-          <>
-            <div class="mono" style="font-weight:800;font-size:15px">{toMGRS(pos.lat, pos.lon)}</div>
-            <small>Mano vieta · ±{Math.round(pos.acc)} m</small>
-          </>
-        ) : (
-          <>
-            <div class="mono" style="font-weight:800;font-size:15px">{toMGRS(ctr.lat, ctr.lng)}</div>
-            <small>{draw ? `Žymima: ${KINDS[draw.form.kind].label}` : err || 'Kryžiukas – žemėlapio centras'}</small>
-          </>
-        )}
-      </div>
+      <button
+        class="map-info"
+        aria-label="Keisti koordinačių formatą"
+        onClick={() => {
+          const keys = Object.keys(COORD_FMTS);
+          const cur = s.settings.coordFmt || 'mgrs';
+          setState({ settings: { ...s.settings, coordFmt: keys[(keys.indexOf(cur) + 1) % keys.length] } });
+        }}
+      >
+        <div class="mono" style="font-weight:800;font-size:15px">{pos && !draw ? fmtCoord(pos.lat, pos.lon, s.settings.coordFmt) : fmtCoord(ctr.lat, ctr.lng, s.settings.coordFmt)}</div>
+        <small>
+          {pos && !draw ? `Mano vieta · ±${Math.round(pos.acc)} m` : draw ? `Žymima: ${KINDS[draw.form.kind].label}` : err || 'Kryžiukas'} · {COORD_FMTS[s.settings.coordFmt || 'mgrs']}
+        </small>
+      </button>
       {!draw && (
         <div class="map-tools">
           <button class={gps ? 'btn-primary' : ''} aria-label="GPS" onClick={() => (gps && pos ? mapRef.current.setView([pos.lat, pos.lon], Math.max(mapRef.current.getZoom(), 15)) : setGps(!gps))}>
@@ -550,6 +570,9 @@ export function MapView() {
           </button>
           <button aria-label="Sąrašas" onClick={() => setSheet('list')}>
             <Icon name="list" />
+          </button>
+          <button aria-label="Mano rinkiniai" onClick={() => setSheet('packs')}>
+            <Icon name="pin" />
           </button>
           {editable && (
             <button aria-label="Pridėti" onClick={() => setForm(newForm())}>
@@ -603,6 +626,7 @@ export function MapView() {
           }}
         />
       )}
+      {sheet === 'packs' && <PacksSheet ctx={ctx} onGoto={(p) => mapRef.current.setView([p.lat, p.lon], Math.max(mapRef.current.getZoom(), 15))} onClose={() => setSheet(null)} />}
       {sheet === 'layers' && <LayersSheet base={base} setBase={setBase} features={features} overlays={overlays} prefs={prefs} editable={editable} onUpload={() => setSheet('upload')} onClose={() => setSheet(null)} />}
       {sheet === 'upload' && (
         <OverlayUpload

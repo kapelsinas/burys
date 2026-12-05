@@ -3,6 +3,9 @@ import { TopBar, SyncChip } from '../app.jsx';
 import { Card, Collapse, Icon, useNow, Empty } from '../components/ui.jsx';
 import { members, roleLabel, roleShort, unitById, squadOfMember, membersOfUnit, tasksFor, phaseNow, currentPassword, runningPassword, statusOf, personnelSummary } from '../lib/pkg.js';
 import { NowCard } from './Eiga.jsx';
+import { InstallHint } from '../components/Install.jsx';
+import { PhotoThumb } from '../components/Photo.jsx';
+import { T } from '../components/Terms.jsx';
 import { DUTIES, CHECKLISTS, ROLES } from '../lib/templates.js';
 import { toDTG, hhmm, fmtCountdown, distance, bearing, toMils, fmtDist, toMGRS } from '../lib/geo.js';
 import { unpublishedSections } from '../lib/sync.js';
@@ -75,8 +78,6 @@ export function Home({ me }) {
   }
 
   const squad = squadOfMember(pkg, me);
-  const phases = tasksFor(pkg, me);
-  const cur = phaseNow(mission, s.local);
   const myChecks = [...CHECKLISTS.ALL, ...(CHECKLISTS[me.role] || [])];
   const checks = s.local.checks || {};
   const pending = unpublishedSections();
@@ -94,6 +95,7 @@ export function Home({ me }) {
         }
       />
       <main class="page">
+        <InstallHint />
         {unread.length > 0 && (
           <a href="#/pranesimai" class="card accent" style="display:block;text-decoration:none;color:inherit;margin-bottom:12px">
             <div class="row">
@@ -102,6 +104,19 @@ export function Home({ me }) {
                 <div class="kicker">Nauji pranešimai: {unread.length}</div>
                 <div style="font-weight:700">{unread[0].text.slice(0, 120)}</div>
               </div>
+            </div>
+          </a>
+        )}
+
+        {me.role === 'BV' && !s.settings.setupDone && (
+          <a href="#/pradzia" class="card accent" style="display:block;text-decoration:none;color:inherit;margin-bottom:12px">
+            <div class="row">
+              <Icon name="users" />
+              <div class="grow">
+                <div style="font-weight:800">Paruošk būrį</div>
+                <small>Skyriai, kariai, užduotis ir kvietimai – 5 žingsniai</small>
+              </div>
+              <Icon name="chev" />
             </div>
           </a>
         )}
@@ -119,7 +134,9 @@ export function Home({ me }) {
             {next ? (
               <>
                 <div class="big mono">{hhmm(next.d)}</div>
-                <small class="countdown">{next.label} · {fmtCountdown(next.d - now)}</small>
+                <small class="countdown">
+                  {next.label} · {fmtCountdown(next.d - now)}
+                </small>
               </>
             ) : (
               <div class="muted">–</div>
@@ -127,101 +144,55 @@ export function Home({ me }) {
           </div>
         </div>
 
-        <div class="card" style="margin-top:12px">
-          <div class="row between">
-            <div>
-              <div class="kicker">Slaptažodis {pw ? `${pw.from || ''}–${pw.to || ''}` : ''}</div>
-              <div class="huge mono">{pw ? `${pw.challenge} / ${pw.reply}` : '–'}</div>
-            </div>
-          </div>
-          <div class="divider" />
-          <div class="kv">
-            <dt>Greitas ({run.even ? 'lyginė' : 'nelyginė'} d.)</dt>
-            <dd class="mono">{run.text || '–'}</dd>
-            {comms?.recognition?.day && (
-              <>
-                <dt>Atpažinimas dieną</dt>
-                <dd>{comms.recognition.day}</dd>
-              </>
-            )}
-            {comms?.recognition?.night && (
-              <>
-                <dt>Atpažinimas naktį</dt>
-                <dd>{comms.recognition.night}</dd>
-              </>
+        <a href="#/rysiai" class="card pw-card" style="margin-top:12px">
+          <div class="grow">
+            <div class="kicker">Slaptažodis{pw?.until ? ` · iki ${hhmm(new Date(pw.until))}` : ''}</div>
+            <div class="huge mono">{pw ? `${pw.challenge} / ${pw.reply}` : '–'}</div>
+            {pw?.next && (
+              <small class="mono">
+                Po to: {pw.next.challenge} / {pw.next.reply}
+              </small>
             )}
           </div>
-          <a href="#/rysiai" class="btn btn-sm btn-ghost" style="margin-top:10px">
-            PACE, šaukiniai, kodiniai žodžiai <Icon name="chev" size={16} />
-          </a>
-        </div>
+          {pw?.visual?.q && <PhotoThumb id={pw.visual.q} label="Klaus." size={54} />}
+          {pw?.visual?.a && <PhotoThumb id={pw.visual.a} label="Ats." size={54} />}
+        </a>
 
         <RoleCard me={me} pkg={pkg} pending={pending} s={s} />
 
-        <div class="section-title">Uždavinys</div>
-        <a href="#/misija" class="card" style="display:block;text-decoration:none;color:inherit">
-          {mission?.task ? <p style="font-weight:700;margin:0">{mission.task}</p> : <span class="muted">Misija dar neužpildyta.</span>}
-        </a>
-
-        <div class="row between section-title">
-          <span>Mano užduotys pagal fazes</span>
-          <a href="#/eiga" style="text-transform:none;letter-spacing:0">Visa eiga →</a>
-        </div>
-        {phases.length === 0 && <Empty>Fazių dar nėra.</Empty>}
-        <div class="stack tight">
-          {phases.map(({ phase, items }, i) => (
-            <Collapse title={`${i + 1}. ${phase.name}${cur && cur.i === i ? ' · DABAR' : ''}`} sub={[phase.start, phase.end].filter(Boolean).join(' → ')} open={cur ? cur.i === i : i === 0}>
-              {items.map((it) => (
-                <div class="task mine">
-                  <div class="who">{it.label}</div>
-                  <div class="pre">{it.text}</div>
-                </div>
-              ))}
-              {phase.actions && (
-                <div class="task all">
-                  <div class="who">Visi</div>
-                  <div class="pre">{phase.actions}</div>
-                </div>
-              )}
+        <div class="stack tight" style="margin-top:16px">
+          {times.length > 0 && (
+            <Collapse title="Laikai" sub={next ? `Kitas: ${next.label} ${hhmm(next.d)}` : ''}>
+              <div class="timeline">
+                {times.map((t) => (
+                  <div class={`t ${t.d < now ? 'past' : ''} ${next && t.id === next.id ? 'next' : ''}`}>
+                    <span class="mono">{toDTG(t.d).slice(0, 8)}</span>
+                    <span>
+                      {t.label}
+                      {t.nvk ? ' (NVK)' : ''}
+                    </span>
+                    <small class="countdown">{t.d > now ? fmtCountdown(t.d - now) : ''}</small>
+                  </div>
+                ))}
+              </div>
             </Collapse>
-          ))}
-        </div>
-
-        {times.length > 0 && (
-          <>
-            <div class="section-title">Laikai</div>
-            <div class="card tight timeline">
-              {times.map((t) => (
-                <div class={`t ${t.d < now ? 'past' : ''} ${next && t.id === next.id ? 'next' : ''}`}>
-                  <span class="mono">{toDTG(t.d).slice(0, 8)}</span>
-                  <span>{t.label}{t.nvk ? ' (NVK)' : ''}</span>
-                  <small class="countdown">{t.d > now ? fmtCountdown(t.d - now) : ''}</small>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-
-        {squad && me.role !== 'SKV' && (
-          <>
-            <div class="section-title">{squad.name}</div>
-            <div class="card tight">
+          )}
+          {squad && !['SKV', 'GV'].includes(me.role) && (
+            <Collapse title={squad.name} sub={`${membersOfUnit(pkg, squad.id).length} kar.`}>
               {membersOfUnit(pkg, squad.id).map((m) => (
                 <Who pkg={pkg} m={m} />
               ))}
-            </div>
-          </>
-        )}
-
-        <div class="section-title">Mano pareigos</div>
-        <Collapse title={roleLabel(me.role)} sub="Ką privalau daryti">
-          <ul style="margin:0;padding-left:18px">
-            {(DUTIES[me.role] || DUTIES.KT).map((d) => (
-              <li style="margin-bottom:4px">{d}</li>
-            ))}
-          </ul>
-        </Collapse>
-        <div style="height:8px" />
+            </Collapse>
+          )}
+          <Collapse title="Mano pareigos" sub={roleLabel(me.role)}>
+            <ul style="margin:0;padding-left:18px">
+              {(DUTIES[me.role] || DUTIES.KT).map((d) => (
+                <li style="margin-bottom:4px">
+                  <T text={d} />
+                </li>
+              ))}
+            </ul>
+          </Collapse>
         <Collapse title="Patikra prieš išvykstant" sub={`${myChecks.filter((c) => checks[c]).length} / ${myChecks.length}`}>
           {myChecks.map((c) => (
             <label class={`check ${checks[c] ? 'done' : ''}`}>
@@ -233,6 +204,7 @@ export function Home({ me }) {
             Išvalyti
           </button>
         </Collapse>
+        </div>
       </main>
     </>
   );
@@ -245,15 +217,16 @@ function RoleCard({ me, pkg, pending, s }) {
     const mission = pkg.sections.mission.data;
     const steps = [
       { ok: all.length > 4, label: `Sudėtis (${all.length} kar.)`, href: '#/sudetis' },
-      { ok: !!mission.task, label: 'Misija ir fazės', href: '#/misija/redaguoti' },
+      { ok: !!(mission.task || mission.task5?.what), label: 'Įsakymas: uždavinys', href: '#/misija/redaguoti' },
       { ok: (pkg.sections.comms.data.passwords || []).length > 0, label: 'Ryšiai ir slaptažodžiai', href: '#/rysiai' },
       { ok: (pkg.sections.map.data.features || []).length > 0, label: 'Žemėlapio taškai', href: '#/zemelapis' },
       { ok: !!s.gh.token, label: 'Skelbimas internetu', href: '#/sinchronizacija' }
     ];
+    const todo = steps.filter((st) => !st.ok);
     return (
-      <Card title="Valdymas" kicker="Būrio vadas" class="accent" style="margin-top:12px">
+      <Card title="Valdymas" kicker="Būrio vadas" style="margin-top:12px">
         <div class="stack tight">
-          {steps.map((st) => (
+          {todo.map((st) => (
             <a href={st.href} class="row" style="text-decoration:none;color:inherit;padding:4px 0">
               <span class={`dot ${st.ok ? 'ok' : 'warn'}`} />
               <span class="grow">{st.label}</span>

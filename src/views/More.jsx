@@ -9,34 +9,57 @@ export function More({ me }) {
   const notices = s.pkg.sections.notices.data || [];
   const unread = notices.filter((n) => !s.local.readNotices.includes(n.id)).length;
   const pending = unpublishedSections().length;
-  const items = [
-    { href: '#/sudetis', icon: 'users', label: 'Sudėtis ir kvietimai', sub: 'Skyriai, grandys, rolės' },
-    { href: '#/rysiai', icon: 'radio', label: 'Ryšiai', sub: 'PACE, dažniai, slaptažodžiai, kodiniai žodžiai' },
-    { href: '#/pranesimai', icon: 'bell', label: 'Pranešimai', sub: unread ? `${unread} nauji` : 'Vado pranešimai būriui' },
-    { href: '#/inventorius', icon: 'box', label: 'Aprūpinimas', sub: 'Personalo statusas, šaudmenys, daiktai' },
-    { href: '#/medikas', icon: 'med', label: 'Medikas', sub: 'Sužeistųjų kortelės, MEDEVAC' },
-    { href: '#/biblioteka', icon: 'book', label: 'Biblioteka', sub: 'PVP, FCORD, raportai, taktika' },
-    { href: '#/sinchronizacija', icon: 'sync', label: 'Sinchronizacija', sub: pending ? `Nepaskelbti pakeitimai: ${pending}` : 'Atnaujinimai, skelbimas, failai' },
-    { href: '#/nustatymai', icon: 'gear', label: 'Nustatymai', sub: 'Tema, duomenys' }
+  const groups = [
+    [
+      'Būrys',
+      [
+        { href: '#/sudetis', icon: 'users', label: 'Sudėtis ir kvietimai' },
+        { href: '#/rysiai', icon: 'radio', label: 'Ryšiai ir slaptažodžiai' },
+        { href: '#/pranesimai', icon: 'bell', label: 'Pranešimai', sub: unread ? `${unread} nauji` : '' },
+        { href: '#/inventorius', icon: 'box', label: 'Aprūpinimas' },
+        { href: '#/medikas', icon: 'med', label: 'Medikas' }
+      ]
+    ],
+    [
+      'Žinios',
+      [
+        { href: '#/misija', icon: 'mission', label: 'Kovinis įsakymas' },
+        { href: '#/zodynas', icon: 'list', label: 'Žodynas', sub: 'Kas ką reiškia' },
+        { href: '#/biblioteka', icon: 'book', label: 'Biblioteka' }
+      ]
+    ],
+    [
+      'Programa',
+      [
+        { href: '#/sinchronizacija', icon: 'sync', label: 'Sinchronizacija', sub: pending ? `Nepaskelbta: ${pending}` : '' },
+        { href: '#/nustatymai', icon: 'gear', label: 'Nustatymai' }
+      ]
+    ]
   ];
+
   return (
     <>
       <TopBar title="Daugiau" sub={me ? `${me.name} · ${roleLabel(me.role)}` : ''} right={<SyncChip />} />
       <main class="page">
-        <div class="list">
-          {items.map((i) => (
-            <a href={i.href}>
-              <Icon name={i.icon} />
-              <div class="grow">
-                <div style="font-weight:700">{i.label}</div>
-                <small>{i.sub}</small>
-              </div>
-              <span class="chev">
-                <Icon name="chev" size={16} />
-              </span>
-            </a>
-          ))}
-        </div>
+        {groups.map(([title, items]) => (
+          <>
+            <div class="section-title">{title}</div>
+            <div class="list">
+              {items.map((i) => (
+                <a href={i.href}>
+                  <Icon name={i.icon} />
+                  <div class="grow">
+                    <div style="font-weight:700">{i.label}</div>
+                    {i.sub && <small>{i.sub}</small>}
+                  </div>
+                  <span class="chev">
+                    <Icon name="chev" size={16} />
+                  </span>
+                </a>
+              ))}
+            </div>
+          </>
+        ))}
       </main>
     </>
   );

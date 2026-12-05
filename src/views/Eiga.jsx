@@ -8,6 +8,7 @@ import { DRILLS, ROLE_KEYS } from '../lib/eigos.js';
 import { ROLES, MISSION_TYPES } from '../lib/templates.js';
 import { hhmm } from '../lib/geo.js';
 import { shareText } from '../lib/sync.js';
+import { T } from '../components/Terms.jsx';
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 
@@ -66,20 +67,20 @@ function Step({ st, i, current, showAll, onHere, canSet }) {
         {mine.map((e) => (
           <div class="task mine">
             <div class="who">{e.label}</div>
-            <div class="pre">{e.text}</div>
+            <div class="pre"><T text={e.text} /></div>
           </div>
         ))}
         {st.all && (
           <div class="task all">
             <div class="who">Visi</div>
-            <div class="pre">{st.all}</div>
+            <div class="pre"><T text={st.all} /></div>
           </div>
         )}
         {showAll &&
           others.map((e) => (
             <div class="task">
               <div class="who">{e.label}</div>
-              <div class="pre">{e.text}</div>
+              <div class="pre"><T text={e.text} /></div>
             </div>
           ))}
         {st.enemy && showAll && (
@@ -148,13 +149,13 @@ function Learn({ steps, onClose }) {
                   .map((e) => (
                     <div class="task mine">
                       <div class="who">{e.label}</div>
-                      <div class="pre">{e.text}</div>
+                      <div class="pre"><T text={e.text} /></div>
                     </div>
                   ))}
                 {st.all && (
                   <div class="task all">
                     <div class="who">Visi</div>
-                    <div class="pre">{st.all}</div>
+                    <div class="pre"><T text={st.all} /></div>
                   </div>
                 )}
               </div>
@@ -220,7 +221,9 @@ export function Eiga({ me, src: srcParam }) {
                 <div class="kicker" style="margin-bottom:4px">Svarbiausia – {drill.label.toLowerCase()}</div>
                 <ul class="keypoints">
                   {drill.keyPoints.map((k) => (
-                    <li>{k}</li>
+                    <li>
+                      <T text={k} />
+                    </li>
                   ))}
                 </ul>
               </div>
@@ -328,13 +331,13 @@ export function NowCard({ pkg, me, s }) {
       {mine.map((x) => (
         <div class="task mine">
           <div class="who">{x.label}</div>
-          <div class="pre">{x.text}</div>
+          <div class="pre"><T text={x.text} /></div>
         </div>
       ))}
       {ph.actions && (
         <div class="task all">
           <div class="who">Visi</div>
-          <div class="pre">{ph.actions}</div>
+          <div class="pre"><T text={ph.actions} /></div>
         </div>
       )}
       {next && (

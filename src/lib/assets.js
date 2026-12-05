@@ -28,6 +28,12 @@ export async function delAsset(id) {
 
 export const overlaysOf = (pkg) => pkg?.sections?.map?.data?.overlays || [];
 
+// Visi paketo paveikslėliai: savi žemėlapiai ir vaizdinių slaptažodžių nuotraukos
+export function assetRefs(pkg) {
+  const pw = (pkg?.sections?.comms?.data?.passwords || []).flatMap((p) => [p.visual?.q, p.visual?.a].filter(Boolean).map((id) => ({ id, name: 'vaizdinis slaptažodis' })));
+  return [...overlaysOf(pkg), ...pw];
+}
+
 // Sumažina nuotrauką, kad telefonas ir sinchronizacija nesusprogtų
 export async function prepareImage(file, maxSide = 4096) {
   const bmp = await createImageBitmap(file);
@@ -75,7 +81,7 @@ export async function fetchMissingAssets() {
   fetching = true;
   let n = 0;
   try {
-    for (const ov of overlaysOf(s.pkg)) {
+    for (const ov of assetRefs(s.pkg)) {
       if (await getAsset(ov.id)) continue;
       const url = assetUrl(s.updateUrl, s.pkg.id, ov.id);
       if (!url) continue;
@@ -99,7 +105,7 @@ export async function fetchMissingAssets() {
 export async function publishAssets(gh, { owner, repo, branch }, toB64) {
   const s = getState();
   const up = { ...(s.assetsUp || {}) };
-  for (const ov of overlaysOf(s.pkg)) {
+  for (const ov of assetRefs(s.pkg)) {
     if (up[ov.id]) continue;
     const blob = await getAsset(ov.id);
     if (!blob) continue;

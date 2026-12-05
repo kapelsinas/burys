@@ -227,22 +227,26 @@ export function phaseNow(mission, local) {
 }
 
 // Dabartinis slaptažodis
+// Slaptažodis galioja nuo savo pradžios iki kito pradžios (pvz. vienas iki vidurnakčio, kitas po vidurnakčio).
+// Seni įrašai (data + nuo–iki) verčiami į pradžią.
+export const pwStart = (p) => p.start || (p.date ? `${p.date}T${(p.from || '00:00').padStart(5, '0')}` : '');
+
+export function passwordsSorted(comms) {
+  return [...(comms?.passwords || [])].filter((p) => pwStart(p)).sort((a, b) => pwStart(a).localeCompare(pwStart(b)));
+}
+
 export function currentPassword(comms, now = new Date()) {
-  const list = comms?.passwords || [];
-  const ymd = now.toISOString().slice(0, 10);
-  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  const hm = now.getHours() * 60 + now.getMinutes();
-  const toMin = (s) => {
-    const m = String(s || '').match(/(\d{1,2}):?(\d{2})/);
-    return m ? +m[1] * 60 + +m[2] : null;
-  };
-  const today = list.filter((p) => p.date === local || p.date === ymd);
-  const hit = today.find((p) => {
-    const a = toMin(p.from) ?? 0;
-    const b = toMin(p.to) ?? 1440;
-    return hm >= a && hm < (b === 0 ? 1440 : b);
-  });
-  return hit || today[0] || null;
+  const pad = (n) => String(n).padStart(2, '0');
+  const nowS = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  const list = passwordsSorted(comms);
+  let cur = null;
+  let next = null;
+  for (const p of list) {
+    if (pwStart(p) <= nowS) cur = p;
+    else if (!next) next = p;
+  }
+  if (!cur) return null;
+  return { ...cur, until: next ? pwStart(next) : null, next };
 }
 
 export function runningPassword(comms, now = new Date()) {

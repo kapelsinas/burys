@@ -1,0 +1,100 @@
+// Žodynas: santrumpos ir terminai. t – santrumpa (ar kelios), d – reikšmė, x – paaiškinimas.
+export const GLOSSARY = [
+  // Valdymas ir įsakymai
+  { c: 'Valdymas', t: ['PVP'], d: 'Padalinių valdymo procedūros (TLP)', x: '8 žingsniai: gauk uždavinį → įspėk → pirminis planas → inicijuok judėjimą → išsižvalgyk → užbaik planą → išleisk įsakymą → prižiūrėk.' },
+  { c: 'Valdymas', t: ['UVPP-LC', 'METT-TC'], d: 'Uždavinys, vietovė, priešas, padaliniai, laikas, civiliai', x: 'Veiksniai, kuriuos analizuoji gavęs uždavinį.' },
+  { c: 'Valdymas', t: ['WARNO'], d: 'Įspėjamasis įsakymas', x: 'Trumpas įsakymas iškart gavus uždavinį, kad pavaldiniai pradėtų ruoštis.' },
+  { c: 'Valdymas', t: ['OPORD', 'KI'], d: 'Kovinis įsakymas', x: '5 punktai: situacija, uždavinys, vykdymas, aprūpinimas, vadovavimas ir ryšiai.' },
+  { c: 'Valdymas', t: ['FRAGO'], d: 'Dalinis (papildomas) įsakymas – pakeitimai jau išleistam įsakymui' },
+  { c: 'Valdymas', t: ['FCORD'], d: 'Būrio vado kovinio įsakymo forma (LKA)' },
+  { c: 'Valdymas', t: ['backbrief'], d: 'Atgalinis instruktavimas: pavaldinys papasakoja, kaip vykdys užduotį' },
+  { c: 'Valdymas', t: ['GR'], d: 'Galutinis rezultatas: OWN, ENY, vietovė, civiliai' },
+  { c: 'Valdymas', t: ['PV', 'ME'], d: 'Pagrindinis veiksnys (main effort) – svarbiausią užduotį vykdantis padalinys' },
+  { c: 'Valdymas', t: ['RV', 'SE'], d: 'Remiantis veiksnys (supporting effort)' },
+  { c: 'Valdymas', t: ['TVEV'], d: 'Tikėtiniausias (taktinių) veiksmų eigos variantas' },
+  { c: 'Valdymas', t: ['PVEV'], d: 'Priešo veiksmų eigos variantas' },
+  { c: 'Valdymas', t: ['AVEV'], d: 'Aprūpinimo veiksmų eigos variantas' },
+  { c: 'Valdymas', t: ['CCIR', 'SVIP'], d: 'Svarbus vado informacijos poreikis: PIR, FFIR, EEFI' },
+  { c: 'Valdymas', t: ['PIR'], d: 'Svarbiausi klausimai apie priešą' },
+  { c: 'Valdymas', t: ['FFIR'], d: 'Ką vadas būtinai turi žinoti apie savus (nuostoliai, šaudmenys…)' },
+  { c: 'Valdymas', t: ['EEFI'], d: 'Ką saugome nuo priešo (BVG vieta, H valanda…)' },
+  { c: 'Valdymas', t: ['OPCOM', 'OPCON', 'TACOM', 'TACON'], d: 'Pavaldumo santykiai priskirtiems padaliniams', x: 'OPCOM – gali skirti uždavinius ir keisti struktūrą; OPCON – skiria uždavinius, neskaido; TACOM – tik konkrečios užduotys; TACON – tik judėjimas vietoje.' },
+  { c: 'Valdymas', t: ['NVK'], d: 'Ne vėliau kaip' },
+  { c: 'Valdymas', t: ['NMK'], d: 'Ne mažiau kaip' },
+  { c: 'Valdymas', t: ['DTG'], d: 'Data ir laikas: DD HHMM zona MĖN MM', x: 'Pvz. 26 1500C RGS 26. B – žiemos laikas (UTC+2), C – vasaros (UTC+3).' },
+  { c: 'Valdymas', t: ['H val.', 'H'], d: 'Veiksmų pradžios laikas' },
+  { c: 'Valdymas', t: ['PCC', 'PCI'], d: 'Prieškovinė patikra (PCC) ir apžiūra (PCI)' },
+  { c: 'Valdymas', t: ['OBTF'], d: 'Suorientavimas: Orient, Box, Trace, Familiarize' },
+  { c: 'Valdymas', t: ['OAKOC'], d: 'Vietovės analizė: kliūtys, priartėjimo keliai, svarbi vietovė, stebėjimas, priedanga' },
+  { c: 'Valdymas', t: ['ASCOPE'], d: 'Civilių analizė: vietos, struktūros, galimybės, organizacijos, žmonės, įvykiai' },
+  { c: 'Valdymas', t: ['GOTWA'], d: '5 punktų planas išeinant', x: 'Kur einu, kas eina su manimi, kiek laiko, ką daryti negrįžus, veiksmai kontakto metu.' },
+  // Pareigos ir padaliniai
+  { c: 'Pareigos', t: ['BV'], d: 'Būrio vadas' },
+  { c: 'Pareigos', t: ['BVP'], d: 'Būrio vado pavaduotojas (būrininkas)' },
+  { c: 'Pareigos', t: ['SKV'], d: 'Skyriaus vadas' },
+  { c: 'Pareigos', t: ['GV'], d: 'Grandies vadas (vyr. šaulys)' },
+  { c: 'Pareigos', t: ['KV'], d: 'Kuopos vadas' },
+  { c: 'Pareigos', t: ['KS', 'KSP'], d: 'Kulkosvaidininkas, jo padėjėjas' },
+  { c: 'Pareigos', t: ['GS'], d: 'Granatsvaidininkas' },
+  { c: 'Pareigos', t: ['ŠG', 'SG'], d: 'Šaulys gelbėtojas' },
+  { c: 'Pareigos', t: ['TŠ'], d: 'Taiklusis šaulys' },
+  { c: 'Pareigos', t: ['PAR'], d: 'Būrio paramedikas' },
+  { c: 'Pareigos', t: ['RYŠ', 'RYS'], d: 'Ryšininkas' },
+  // Taktika ir vietos
+  { c: 'Taktika', t: ['OR', 'AO'], d: 'Operacijų rajonas' },
+  { c: 'Taktika', t: ['IR'], d: 'Interesų rajonas' },
+  { c: 'Taktika', t: ['SR'], d: 'Susitelkimo rajonas' },
+  { c: 'Taktika', t: ['ATT PSN'], d: 'Atakos pozicija – paskutinė vieta prieš LD' },
+  { c: 'Taktika', t: ['LD', 'APL'], d: 'Puolimo (atakos) pradžios linija' },
+  { c: 'Taktika', t: ['LOA'], d: 'Puolimo riba – toliau nejudama' },
+  { c: 'Taktika', t: ['PL'], d: 'Fazinė linija – kontrolės linija judėjimui ir pranešimams' },
+  { c: 'Taktika', t: ['ORP'], d: 'Paskutinis susitelkimo taškas prieš objektą (pasala, reidas, žvalgyba)' },
+  { c: 'Taktika', t: ['RP'], d: 'Susitikimo taškas' },
+  { c: 'Taktika', t: ['KT'], d: 'Kontrolinis taškas' },
+  { c: 'Taktika', t: ['OBJ'], d: 'Objektas' },
+  { c: 'Taktika', t: ['BVG'], d: 'Būrio vadavietė' },
+  { c: 'Taktika', t: ['SP', 'OP'], d: 'Stebėjimo postas' },
+  { c: 'Taktika', t: ['FPL'], d: 'Galutinės apsaugos ugnies linija – KS ugnis, kai priešas visai arti' },
+  { c: 'Taktika', t: ['TRP'], d: 'Orientyras ugniai nukreipti' },
+  { c: 'Taktika', t: ['Stand-to'], d: 'Visuotinė parengtis – visi pozicijose prieš aušrą ir sutemus' },
+  { c: 'Taktika', t: ['HVT'], d: 'Aukštos vertės taikinys – sunaikinus, priešo planas griūva' },
+  { c: 'Taktika', t: ['ENY'], d: 'Priešas' },
+  { c: 'Taktika', t: ['OWN'], d: 'Savos pajėgos' },
+  { c: 'Taktika', t: ['NU', 'NUP'], d: 'Netiesioginė ugnis (artilerija, minosvaidžiai) ir jos parama' },
+  { c: 'Taktika', t: ['UVC', 'FDC'], d: 'Ugnies valdymo centras' },
+  { c: 'Taktika', t: ['NVG'], d: 'Naktinio matymo prietaisas' },
+  { c: 'Taktika', t: ['UAV'], d: 'Bepilotis orlaivis (dronas)' },
+  { c: 'Taktika', t: ['CBRN'], d: 'Cheminė, biologinė, radiologinė, branduolinė apsauga' },
+  // Ryšiai
+  { c: 'Ryšiai', t: ['PACE'], d: 'Ryšio būdai: pagrindinis, alternatyvus, nenumatytam atvejui, kritinis', x: 'Nutrūkus vienam – pereinama prie kito.' },
+  { c: 'Ryšiai', t: ['SALUTE'], d: 'Priešo pastebėjimo raportas', x: 'Dydis, veiksmai, vieta, vienetas, laikas, įranga.' },
+  { c: 'Ryšiai', t: ['SITREP'], d: 'Situacijos raportas' },
+  { c: 'Ryšiai', t: ['KONTREP'], d: 'Kontakto raportas' },
+  { c: 'Ryšiai', t: ['LOGREQ', 'LOGASREQ'], d: 'Logistinės pagalbos prašymas' },
+  { c: 'Ryšiai', t: ['MGRS'], d: 'Karinė koordinačių sistema, pvz. 35U LA 80916 30589', x: 'Zona (35U), 100 km kvadratas (LA), rytai ir šiaurė metrais.' },
+  { c: 'Ryšiai', t: ['UTM'], d: 'Koordinačių sistema, kuria remiasi MGRS: zona, rytų ir šiaurės koordinatės metrais' },
+  // Medicina ir aprūpinimas
+  { c: 'Medicina', t: ['MEDEVAC'], d: 'Medicininė evakuacija – 9 eilučių pranešimas' },
+  { c: 'Medicina', t: ['CASEVAC'], d: 'Sužeistųjų evakuacija nemedicininiu transportu' },
+  { c: 'Medicina', t: ['CCP', 'SSV'], d: 'Sužeistųjų surinkimo punktas / vieta' },
+  { c: 'Medicina', t: ['ŽSV'], d: 'Žuvusiųjų surinkimo vieta' },
+  { c: 'Medicina', t: ['BSP'], d: 'Belaisvių surinkimo punktas' },
+  { c: 'Medicina', t: ['PMP'], d: 'Pirmoji medicinos pagalba' },
+  { c: 'Medicina', t: ['MIST'], d: 'Sužeistojo perdavimas: mechanizmas, sužalojimai, simptomai, gydymas' },
+  { c: 'Medicina', t: ['MARCH'], d: 'Pagalbos tvarka: kraujavimas, kvėpavimo takai, kvėpavimas, kraujotaka, hipotermija ir galva' },
+  { c: 'Medicina', t: ['WIA', 'KIA', 'MIA'], d: 'Sužeistas, žuvęs, dingęs' },
+  { c: 'Aprūpinimas', t: ['LACE'], d: 'Raportas po kontakto: vanduo (Liquid), šaudmenys (Ammo), nuostoliai (Casualties), įranga (Equipment)' },
+  { c: 'Aprūpinimas', t: ['SD'], d: 'Sausasis davinys' },
+  { c: 'Aprūpinimas', t: ['OSĮL'], d: 'Organizacinės struktūros įrangos lentelė (2 kl. – apranga, ekipuotė)' },
+  { c: 'Aprūpinimas', t: ['NIV'], d: 'Nuolatinė išsidėstymo vieta' }
+];
+
+export const termKeys = GLOSSARY.flatMap((g, i) => g.t.map((t) => [t, i]));
+
+const L = 'A-Za-zĄČĘĖĮŠŲŪŽąčęėįšųūž0-9';
+// Tik didžiosiomis rašomos santrumpos (ir keli specialūs) – kad paprasti žodžiai nebūtų žymimi
+const SKIP = ['KI', 'SD', 'IR', 'OP', 'SE', 'ME', 'H'];
+const linkable = termKeys.filter(([t]) => t.length >= 2 && !SKIP.includes(t) && (t === t.toUpperCase() || t === 'Stand-to'));
+const byTerm = Object.fromEntries(termKeys);
+export const TERM_RE = new RegExp(`(?<![${L}])(${linkable.map(([t]) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).sort((a, b) => b.length - a.length).join('|')})(?![${L}])`, 'g');
+export const termEntry = (t) => GLOSSARY[byTerm[t]];

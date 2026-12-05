@@ -4,6 +4,7 @@ import { newKey } from '../lib/crypto.js';
 import { newPackage, members, roleLabel, unitById } from '../lib/pkg.js';
 import { detectGithub, rawUrl, parseInvite, fetchUpdate, importSealed } from '../lib/sync.js';
 import { Field, Icon, Scanner, toast } from '../components/ui.jsx';
+import { InstallHint } from '../components/Install.jsx';
 
 function Logo() {
   return <img class="logo" src="icons/icon-192.png" alt="" />;
@@ -24,7 +25,7 @@ export function Welcome() {
     const url = rawUrl(ghCfg, pkg.id);
     if (url) pkg.sections.meta.data.updateUrl = url;
     setState({ pkg, key: newKey(), meId: bvId, gh: ghCfg, updateUrl: url, lastPublished: 0, lastSync: 0, remoteU: {}, sentU: {}, assetsUp: {}, local: { casualties: [], checks: {}, readNotices: [], drafts: {} } });
-    location.hash = '#/';
+    location.hash = '#/pradzia';
     toast('Būrys sukurtas');
   };
 
@@ -52,9 +53,10 @@ export function Welcome() {
           <button class="btn-block" style="min-height:56px" onClick={() => setMode('join')}>
             Turiu kvietimą
           </button>
-          <p class="muted" style="font-size:14px;margin-top:6px">
-            Kvietimą gausi iš būrio vado per Signal (nuoroda) arba nuskenavęs jo QR kodą. Atidarius nuorodą programėlė pati nustatys tavo rolę.
-          </p>
+          <small style="margin-top:4px">Kvietimą (nuorodą ar QR) gausi iš būrio vado.</small>
+          <div style="margin-top:8px">
+            <InstallHint />
+          </div>
         </div>
       )}
 
@@ -66,7 +68,6 @@ export function Welcome() {
             <Field label="Tavo laipsnis" placeholder="kar." value={f.rank} onInput={(v) => setF({ ...f, rank: v })} />
             <Field label="Vardas, pavardė" placeholder="V. Pavardenis" value={f.bv} onInput={(v) => setF({ ...f, bv: v })} />
           </div>
-          <p class="muted" style="font-size:14px">Būrys sukuriamas tik šiame telefone. Sudėtį, misiją ir kvietimus pridėsi vėliau. Šifravimo raktas sugeneruojamas automatiškai.</p>
           <div class="btn-row">
             <button onClick={() => setMode(null)}>Atgal</button>
             <button class="btn-primary" onClick={create}>Sukurti</button>

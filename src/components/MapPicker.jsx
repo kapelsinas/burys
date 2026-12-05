@@ -9,6 +9,8 @@ import { toMGRS, parseCoord, distance, gridBearing, mils4, fmtDist, bboxOf } fro
 import { overlaysOf } from '../lib/assets.js';
 import { savedBase, setBaseLayer, normalizeFeature, drawFeatures, drawOverlays, meIcon, useGeo } from '../lib/mapdraw.js';
 import { pointSvg } from '../lib/symbols.js';
+import { drawGrid } from '../lib/mapgrid.js';
+import { drawPacks } from './Packs.jsx';
 
 // Vietovės kontekstas trumpoms koordinatėms (809 305): ženklų vidurys
 export function coordCtx(pkg) {
@@ -37,7 +39,8 @@ export function MapPicker({ title = 'Pasirink vietą', initial, from, fromLabel 
   const pkg = s.pkg;
   const off = s.settings.mapLayersOff || [];
   const features = (pkg.sections.map.data.features || []).map(normalizeFeature).filter((f) => !off.includes(f.layer));
-  const points = features.filter((f) => f.type === 'point');
+  const packPts = (s.local.packs || []).filter((x) => x.on !== false).flatMap((x) => x.points);
+  const points = [...features.filter((f) => f.type === 'point'), ...packPts.map((p) => ({ name: p.name, kind: 'pack', coords: [[p.lat, p.lon]] }))];
   const overlays = overlaysOf(pkg);
   const prefs = s.settings.overlays || {};
   const el = useRef();
@@ -70,7 +73,9 @@ export function MapPicker({ title = 'Pasirink vietą', initial, from, fromLabel 
     }
     setBaseLayer(map, null, savedBase());
     const ov = L.layerGroup().addTo(map);
+    const gg = L.layerGroup().addTo(map);
     const fg = L.layerGroup().addTo(map);
+    drawPacks(L.layerGroup().addTo(map), s.local.packs || []);
     const cleanup = drawOverlays(ov, overlays, prefs);
     drawFeatures(fg, features, (f, e) => {
       L.DomEvent.stopPropagation(e);
@@ -88,12 +93,14 @@ export function MapPicker({ title = 'Pasirink vietą', initial, from, fromLabel 
     };
     map.on('move', () => lineRef.current && from && lineRef.current.setLatLngs([[from.lat, from.lon], map.getCenter()]));
     map.on('moveend', () => {
+      if (s.settings.mapGrid !== false) drawGrid(gg, map);
       upd();
       setSnap(snapRef.current);
       snapRef.current = null;
     });
     map.on('click', (e) => map.panTo(e.latlng));
     upd();
+    if (s.settings.mapGrid !== false) drawGrid(gg, map);
     // apatinis skydelis keičia aukštį – žemėlapis turi žinoti tikrą dydį, kad centras sutaptų su kryžiuku
     const ro = new ResizeObserver(() => map.invalidateSize({ pan: true, animate: false }));
     ro.observe(el.current);
@@ -149,7 +156,7 @@ export function MapPicker({ title = 'Pasirink vietą', initial, from, fromLabel 
           <div class="chips-row">
             {points.map((f) => (
               <button class={`chip ${snap === f.name ? 'accent' : ''}`} onClick={() => go(f.coords[0][0], f.coords[0][1], f.name)}>
-                <span dangerouslySetInnerHTML={{ __html: pointSvg(f.kind, 16) }} class="sym" />
+                {f.kind === 'pack' ? <span class="pack-pin" style="width:10px;height:10px" /> : <span dangerouslySetInnerHTML={{ __html: pointSvg(f.kind, 16) }} class="sym" />}
                 {f.name}
               </button>
             ))}

@@ -3,7 +3,9 @@ import { useStore } from '../lib/store.js';
 import { TopBar } from '../app.jsx';
 import { Card, Field, Icon, ListEditor, useNow } from '../components/ui.jsx';
 import { can, editSection } from '../lib/hooks.js';
-import { members, units, roleShort, currentPassword, runningPassword } from '../lib/pkg.js';
+import { members, units, roleShort, currentPassword, runningPassword, passwordsSorted, pwStart } from '../lib/pkg.js';
+import { PhotoThumb, PhotoPick } from '../components/Photo.jsx';
+import { toDTG } from '../lib/geo.js';
 import { randomId } from '../lib/crypto.js';
 import { parseCoord, toMGRS } from '../lib/geo.js';
 
@@ -18,6 +20,7 @@ export function Comms() {
   const run = runningPassword(c, now);
   const set = (fn) => editSection('comms', (d) => (fn(d), d));
   const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const nowS = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
   const autoCalls = [
     ...units(pkg).filter((u) => u.callsign).map((u) => ({ who: u.name, callsign: u.callsign })),
@@ -98,22 +101,32 @@ export function Comms() {
             <div class="section-title">Slaptažodžiai (artimo atpažinimo)</div>
             <div class="card tight">
               {c.passwords.length ? (
-                <table class="simple">
-                  <tr>
-                    <th>Data</th>
-                    <th>Laikas</th>
-                    <th>Slaptažodis</th>
-                  </tr>
-                  {[...c.passwords]
-                    .sort((a, b) => (a.date + a.from).localeCompare(b.date + b.from))
-                    .map((p) => (
-                      <tr style={pw && p.id === pw.id ? 'color:var(--accent);font-weight:800' : p.date < today ? 'opacity:.5' : ''}>
-                        <td class="nowrap">{p.date?.slice(5)}</td>
-                        <td class="nowrap mono">{p.from}–{p.to}</td>
-                        <td class="mono">{p.challenge} / {p.reply}</td>
-                      </tr>
-                    ))}
-                </table>
+                <div class="stack tight">
+                  {passwordsSorted(c).map((p, i, arr) => {
+                    const end = arr[i + 1] ? pwStart(arr[i + 1]) : null;
+                    const isCur = pw && p.id === pw.id;
+                    const past = end && end <= nowS;
+                    return (
+                      <div class={`pw-row ${isCur ? 'cur' : ''}`} style={past ? 'opacity:.45' : ''}>
+                        <div class="grow">
+                          <small class="mono">
+                            {toDTG(new Date(pwStart(p))).slice(0, 8)} → {end ? toDTG(new Date(end)).slice(0, 8) : '…'}
+                          </small>
+                          <div class="mono" style="font-weight:800;font-size:18px">
+                            {p.challenge || '–'} / {p.reply || '–'}
+                          </div>
+                          {(p.visual?.qText || p.visual?.aText) && (
+                            <small>
+                              Vaizdinis: {p.visual.qText || '…'} / {p.visual.aText || '…'}
+                            </small>
+                          )}
+                        </div>
+                        {p.visual?.q && <PhotoThumb id={p.visual.q} label="Klausimas" size={56} />}
+                        {p.visual?.a && <PhotoThumb id={p.visual.a} label="Atsakymas" size={56} />}
+                      </div>
+                    );
+                  })}
+                </div>
               ) : (
                 <small>Neįvesta.</small>
               )}
@@ -212,25 +225,46 @@ export function Comms() {
               )}
             />
             <div class="section-title">Slaptažodžiai</div>
+            <small style="display:block;margin:-4px 2px 8px">Kiekvienas galioja nuo savo pradžios iki kito pradžios (pvz. vienas iki vidurnakčio, kitas – po).</small>
             <ListEditor
               items={c.passwords}
               onChange={(items) => set((d) => (d.passwords = items))}
               addLabel="Slaptažodis"
               newItem={() => {
-                const last = c.passwords[c.passwords.length - 1];
-                return { id: randomId(3), date: last?.date || today, from: last?.to === '24:00' ? '00:00' : last?.to || '00:00', to: last?.to === '12:00' ? '24:00' : '12:00', challenge: '', reply: '' };
+                const list = passwordsSorted(c);
+                const last = list[list.length - 1];
+                let start;
+                if (last) {
+                  const d = new Date(pwStart(last));
+                  d.setDate(d.getDate() + 1);
+                  d.setHours(0, 0, 0, 0);
+                  start = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+                } else {
+                  const d = new Date();
+                  d.setMinutes(0, 0, 0);
+                  start = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+                }
+                return { id: randomId(3), start, challenge: '', reply: '', visual: {} };
               }}
               render={(p, patch) => (
                 <>
-                  <div class="row">
-                    <input type="date" value={p.date} onInput={(e) => patch({ date: e.currentTarget.value })} />
-                    <input class="mono" style="max-width:84px" value={p.from} onInput={(e) => patch({ from: e.currentTarget.value })} placeholder="00:00" />
-                    <input class="mono" style="max-width:84px" value={p.to} onInput={(e) => patch({ to: e.currentTarget.value })} placeholder="12:00" />
-                  </div>
+                  <label class="field">
+                    Galioja nuo
+                    <input type="datetime-local" value={pwStart(p)} onInput={(e) => patch({ start: e.currentTarget.value, date: undefined, from: undefined, to: undefined })} />
+                  </label>
                   <div class="grid2">
                     <Field label="Klausimas" value={p.challenge} onInput={(v) => patch({ challenge: v.toUpperCase() })} mono />
                     <Field label="Atsakymas" value={p.reply} onInput={(v) => patch({ reply: v.toUpperCase() })} mono />
                   </div>
+                  <details>
+                    <summary class="muted" style="cursor:pointer;padding:4px 0">Vaizdinis slaptažodis (nuotraukos)</summary>
+                    <div class="stack" style="margin-top:8px">
+                      <Field label="Klausimas – ką rodo" value={p.visual?.qText || ''} onInput={(v) => patch({ visual: { ...(p.visual || {}), qText: v } })} placeholder="pvz. 3 pirštai" />
+                      <PhotoPick id={p.visual?.q} label="Klausimas" onChange={(id) => patch({ visual: { ...(p.visual || {}), q: id } })} />
+                      <Field label="Atsakymas – ką rodo" value={p.visual?.aText || ''} onInput={(v) => patch({ visual: { ...(p.visual || {}), aText: v } })} placeholder="pvz. delnas prie šalmo" />
+                      <PhotoPick id={p.visual?.a} label="Atsakymas" onChange={(id) => patch({ visual: { ...(p.visual || {}), a: id } })} />
+                    </div>
+                  </details>
                 </>
               )}
             />

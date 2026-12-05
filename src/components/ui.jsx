@@ -37,7 +37,8 @@ const P = {
   upload: 'M12 15V3M7 8l5-5 5 5M4 17v4h16v-4',
   download: 'M12 3v12M7 10l5 5 5-5M4 17v4h16v-4',
   target: 'M12 2v4M12 18v4M2 12h4M18 12h4M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z',
-  list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01'
+  list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+  pin: 'M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10zM12 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'
 };
 
 export function Icon({ name, size }) {
