@@ -3,7 +3,8 @@ import { useStore, updateLocal, getState } from '../lib/store.js';
 import { TopBar } from '../app.jsx';
 import { Card, Field, Select, Seg, Icon, Stepper, Collapse, toast } from '../components/ui.jsx';
 import { members, currentPassword, personnelSummary } from '../lib/pkg.js';
-import { toMGRS, toDTG, toDDHHMM } from '../lib/geo.js';
+import { toMGRS, toDTG, toDDHHMM, gridBearing, mils4, distance, shiftFrom } from '../lib/geo.js';
+import { CoordField, MapPicker, parseIn } from '../components/MapPicker.jsx';
 import { ceColor } from '../lib/templates.js';
 import { shareText, copyText } from '../lib/sync.js';
 
@@ -25,34 +26,6 @@ function useDraft(type, init) {
   const set = (patch) => updateLocal((l) => ({ ...l, drafts: { ...l.drafts, [type]: { ...d, ...patch } } }));
   const reset = () => updateLocal((l) => ({ ...l, drafts: { ...l.drafts, [type]: undefined } }));
   return [d, set, reset];
-}
-
-function gpsOnce() {
-  return new Promise((res, rej) => {
-    if (!navigator.geolocation) return rej(new Error('GPS nepasiekiamas'));
-    navigator.geolocation.getCurrentPosition((p) => res(toMGRS(p.coords.latitude, p.coords.longitude)), () => rej(new Error('Nepavyko gauti GPS')), { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 });
-  });
-}
-
-function CoordField({ label, value, onInput, hint }) {
-  return (
-    <div class="stack tight">
-      <Field label={label} value={value} onInput={onInput} mono hint={hint} />
-      <button
-        class="btn-sm"
-        style="align-self:flex-start"
-        onClick={async () => {
-          try {
-            onInput(await gpsOnce());
-          } catch (e) {
-            toast(e.message);
-          }
-        }}
-      >
-        <Icon name="gps" size={16} /> Mano GPS
-      </button>
-    </div>
-  );
 }
 
 function Output({ text, onReset }) {
@@ -366,7 +339,14 @@ function Logreq({ me }) {
 
 // ---------------- Ugnies iškvietimas ----------------
 function Ugnis({ me }) {
-  const [d, set, reset] = useDraft('ugnis', () => ({ fdc: '', obs: me?.callsign || '', mission: 'AF', method: 'GRID', target: '', grid: '', dir: '', dist: '', ud: '', kp: '', lr: '', ap: '', desc: '', moe: '', moc: 'WR', mof: '' }));
+  const s = useStore();
+  const pkg = s.pkg;
+  const [d, set, reset] = useDraft('ugnis', () => ({ fdc: '', obs: me?.callsign || '', oloc: '', mission: 'AF', method: 'GRID', target: '', grid: '', dir: '', dist: '', ud: '', kp: '', kpLoc: '', lr: '', ap: '', tgt: '', desc: '', moe: '', moc: 'WR', mof: '' }));
+  const [pick, setPick] = useState(false);
+  const obs = parseIn(pkg, d.oloc);
+  const knownPts = (pkg.sections.map.data.features || []).filter((f) => (f.type || 'point') === 'point' && f.coords?.length === 1);
+  const tg = d.tgt && parseIn(pkg, d.tgt);
+  const calcNote = d.method !== 'GRID' && tg && obs ? `Taikinys ${d.tgt} · ${Math.round(distance(obs, tg))} m nuo stebėtojo` : '';
   const loc = d.method === 'GRID' ? `Grid ${d.grid || '…'}` : d.method === 'POLAR' ? `Direction ${d.dir || '…'}, distance ${d.dist || '…'}${d.ud ? ', ' + d.ud : ''}` : `${d.kp || '…'}: direction ${d.dir || '…'}${d.lr ? ', ' + d.lr : ''}${d.ap ? ', ' + d.ap : ''}${d.ud ? ', ' + d.ud : ''}`;
   const text = [
     `1) ${d.fdc || 'UVC'}, čia ${d.obs || '…'}, ${d.mission}${d.method !== 'GRID' ? ', ' + d.method : ''}${d.target ? ', ' + d.target : ''}, over.`,
@@ -384,17 +364,57 @@ function Ugnis({ me }) {
         <Seg value={d.mission} onChange={(v) => set({ mission: v })} options={[{ value: 'AF', label: 'AF – koregavimas' }, { value: 'FFE', label: 'FFE – ugnis naikinti' }]} />
       </div>
       <Field label="Taikinio Nr. (jei yra)" value={d.target} onInput={(v) => set({ target: v })} mono placeholder="AA0101" />
+      <CoordField label="Stebėtojo vieta" pickTitle="Stebėtojo vieta" value={d.oloc} onInput={(v) => set({ oloc: v })} hint="Reikalinga POLAR ir SHIFT skaičiavimui ir atstumui iki taikinio" />
       <div class="field">
         Taikinio vieta
         <Seg value={d.method} onChange={(v) => set({ method: v })} options={[{ value: 'GRID', label: 'GRID' }, { value: 'POLAR', label: 'POLAR' }, { value: 'SHIFT', label: 'SHIFT' }]} />
       </div>
-      {d.method === 'GRID' && <CoordField label="Koordinatės" value={d.grid} onInput={(v) => set({ grid: v })} />}
-      {d.method === 'SHIFT' && <Field label="Žinomas taškas" value={d.kp} onInput={(v) => set({ kp: v })} mono />}
+      {d.method === 'GRID' && <CoordField label="Taikinio koordinatės" pickTitle="Taikinys" value={d.grid} onInput={(v) => set({ grid: v })} digits={4} withName={false} from={obs} fromLabel="stebėtojo" />}
+      {d.method === 'SHIFT' && (
+        <div class="stack tight">
+          <Select
+            label="Žinomas taškas (iš žemėlapio)"
+            value={knownPts.find((f) => f.name === d.kp) ? d.kp : ''}
+            onChange={(v) => {
+              const f = knownPts.find((x) => x.name === v);
+              set({ kp: v, kpLoc: f ? toMGRS(f.coords[0][0], f.coords[0][1]) : d.kpLoc });
+            }}
+            options={[{ value: '', label: knownPts.length ? '– pasirink –' : '– žemėlapyje taškų nėra –' }, ...knownPts.map((f) => ({ value: f.name, label: f.name }))]}
+          />
+          <Field label="arba įrašyk ranka" value={d.kp} onInput={(v) => set({ kp: v })} mono placeholder="AA0101" />
+        </div>
+      )}
+      {d.method !== 'GRID' && (
+        <button class="btn-primary" onClick={() => (obs ? setPick(true) : toast('Pirma nurodyk stebėtojo vietą'))}>
+          <Icon name="target" /> Taikinys žemėlapyje – apskaičiuoti
+        </button>
+      )}
+      {calcNote && <small class="mono">{calcNote}</small>}
+      {pick && (
+        <MapPicker
+          title="Taikinys"
+          from={obs}
+          fromLabel="stebėtojo"
+          initial={d.tgt || undefined}
+          onClose={() => setPick(false)}
+          onPick={(p) => {
+            setPick(false);
+            const tgt = toMGRS(p.lat, p.lon, 4);
+            if (d.method === 'POLAR') {
+              set({ dir: mils4(gridBearing(obs, p)), dist: String(Math.round(distance(obs, p) / 10) * 10), tgt });
+            } else {
+              const k = parseIn(pkg, d.kpLoc);
+              if (!k) return toast('Pasirink žinomą tašką iš žemėlapio');
+              set({ ...shiftFrom(obs, k, p), tgt });
+            }
+          }}
+        />
+      )}
       {d.method !== 'GRID' && (
         <div class="grid2">
-          <Field label="Kryptis (tūkst.)" value={d.dir} onInput={(v) => set({ dir: v })} mono inputMode="numeric" />
-          {d.method === 'POLAR' ? <Field label="Atstumas (m)" value={d.dist} onInput={(v) => set({ dist: v })} mono inputMode="numeric" /> : <Field label="Kairėn / dešinėn (R/L m)" value={d.lr} onInput={(v) => set({ lr: v })} mono />}
-          {d.method === 'SHIFT' && <Field label="Toliau / arčiau (+/− m)" value={d.ap} onInput={(v) => set({ ap: v })} mono />}
+          <Field label="Kryptis (tūkst., tinklelio)" value={d.dir} onInput={(v) => set({ dir: v })} mono inputMode="numeric" />
+          {d.method === 'POLAR' ? <Field label="Atstumas (m)" value={d.dist} onInput={(v) => set({ dist: v })} mono inputMode="numeric" /> : <Field label="Kairėn / dešinėn (left/right m)" value={d.lr} onInput={(v) => set({ lr: v })} mono />}
+          {d.method === 'SHIFT' && <Field label="Toliau / arčiau (add/drop m)" value={d.ap} onInput={(v) => set({ ap: v })} mono />}
           <Field label="Aukščiau / žemiau (U/D m)" value={d.ud} onInput={(v) => set({ ud: v })} mono />
         </div>
       )}

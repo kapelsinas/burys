@@ -3,52 +3,18 @@ import L from 'leaflet';
 import { useStore, getState, setState } from '../lib/store.js';
 import { Sheet, Field, Select, Seg, Icon, toast } from '../components/ui.jsx';
 import { can, editSection } from '../lib/hooks.js';
-import { toMGRS, parseCoord, distance, bearing, toMils, fmtDist, bboxOf } from '../lib/geo.js';
+import { toMGRS, parseCoord, distance, gridBearing as bearing, toMils, fmtDist, bboxOf } from '../lib/geo.js';
 import { randomId } from '../lib/crypto.js';
 import { KINDS, LAYERS, kindsOf, kindOf, normKind, pointSvg, lineStyle, areaStyle, arrowHead, lineLength, areaHa } from '../lib/symbols.js';
 import { getAsset, putAsset, delAsset, prepareImage, overlaysOf, sealAsset, fetchMissingAssets, onAssetsChanged } from '../lib/assets.js';
 import { shareFile, copyText } from '../lib/sync.js';
-
-const BASES = {
-  topo: { label: 'Topo', url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', opts: { maxZoom: 17, subdomains: 'abc', attribution: '© OpenStreetMap, SRTM | © OpenTopoMap (CC-BY-SA)' } },
-  sat: { label: 'Palydovas', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', opts: { maxZoom: 19, attribution: 'Tiles © Esri — Esri, Maxar, Earthstar Geographics' } },
-  osm: { label: 'OSM', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', opts: { maxZoom: 19, attribution: '© OpenStreetMap contributors' } },
-  none: { label: 'Be pagrindo' }
-};
+import { BASES, savedBase, setBaseLayer, normalizeFeature, featureCenter, drawFeatures, drawOverlays, meIcon, useGeo } from '../lib/mapdraw.js';
 
 const GEOM_LABEL = { point: 'Taškas', line: 'Linija', area: 'Zona' };
-const normalize = (f) => {
-  const kind = normKind(f);
-  return { ...f, kind, type: KINDS[kind].geom, layer: f.layer && LAYERS[f.layer] ? f.layer : KINDS[kind].layer };
-};
-const center = (f) => {
-  if (f.type === 'point') return { lat: f.coords[0][0], lon: f.coords[0][1] };
-  const n = f.coords.length;
-  return { lat: f.coords.reduce((a, c) => a + c[0], 0) / n, lon: f.coords.reduce((a, c) => a + c[1], 0) / n };
-};
+const normalize = normalizeFeature;
+const center = featureCenter;
 const coordsToText = (coords) => coords.map((c) => toMGRS(c[0], c[1])).join('\n');
 
-function useGeo(active) {
-  const [pos, setPos] = useState(null);
-  const [err, setErr] = useState('');
-  useEffect(() => {
-    if (!active) {
-      setPos(null);
-      return;
-    }
-    if (!navigator.geolocation) return setErr('GPS nepasiekiamas');
-    const id = navigator.geolocation.watchPosition(
-      (p) => {
-        setErr('');
-        setPos({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy });
-      },
-      (e) => setErr(e.code === 1 ? 'GPS leidimas nesuteiktas' : 'GPS signalo nėra'),
-      { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }
-    );
-    return () => navigator.geolocation.clearWatch(id);
-  }, [active]);
-  return { pos, err };
-}
 
 function Sym({ kind, size = 26 }) {
   const k = kindOf(kind);
@@ -80,7 +46,7 @@ function Rel({ from, f }) {
         <div class="big">{fmtDist(d)}</div>
       </div>
       <div>
-        <div class="kicker">Azimutas</div>
+        <div class="kicker">Azimutas (tinklelio)</div>
         <div class="big mono">{String(toMils(b)).padStart(4, '0')}</div>
         <small>tūkst. · {Math.round(b)}°</small>
       </div>
@@ -445,13 +411,7 @@ export function MapView() {
   const drawRef = useRef();
   const baseRef = useRef();
   const meRef = useRef();
-  const [base, setBase] = useState(() => {
-    try {
-      return localStorage.getItem('burys:base') || 'topo';
-    } catch {
-      return 'topo';
-    }
-  });
+  const [base, setBase] = useState(savedBase);
   const [gps, setGps] = useState(false);
   const { pos, err } = useGeo(gps);
   const [ctr, setCtr] = useState({ lat: 54.9, lng: 23.9, z: 7 });
@@ -499,72 +459,22 @@ export function MapView() {
 
   // pagrindas
   useEffect(() => {
-    const map = mapRef.current;
-    if (baseRef.current) map.removeLayer(baseRef.current);
-    baseRef.current = null;
-    const b = BASES[base];
-    if (b?.url) {
-      baseRef.current = L.tileLayer(b.url, { ...b.opts, crossOrigin: true }).addTo(map);
-      baseRef.current.bringToBack();
-    }
+    baseRef.current = setBaseLayer(mapRef.current, baseRef.current, base);
     try {
       localStorage.setItem('burys:base', base);
     } catch {}
   }, [base]);
 
   // savi žemėlapiai
-  useEffect(() => {
-    let alive = true;
-    const urls = [];
-    (async () => {
-      const g = ovRef.current;
-      const layers = [];
-      for (const o of overlays) {
-        const p = { on: true, op: 0.85, ...(prefs[o.id] || {}) };
-        if (!p.on) continue;
-        const blob = await getAsset(o.id);
-        if (!blob) continue;
-        const url = URL.createObjectURL(blob);
-        urls.push(url);
-        layers.push(L.imageOverlay(url, o.bounds, { opacity: p.op, interactive: false }));
-      }
-      if (!alive) return;
-      g.clearLayers();
-      layers.forEach((l) => l.addTo(g));
-    })();
-    return () => {
-      alive = false;
-      setTimeout(() => urls.forEach((u) => URL.revokeObjectURL(u)), 1000);
-    };
-  }, [JSON.stringify(overlays), JSON.stringify(prefs), assetTick]);
+  useEffect(() => drawOverlays(ovRef.current, overlays, prefs), [JSON.stringify(overlays), JSON.stringify(prefs), assetTick]);
 
   // ženklai
   useEffect(() => {
-    const g = featRef.current;
-    g.clearLayers();
-    const order = { area: 0, line: 1, point: 2 };
-    for (const f of [...visible].sort((a, b) => order[a.type] - order[b.type])) {
-      let layer;
-      if (f.type === 'point') {
-        layer = L.marker(f.coords[0], { icon: L.divIcon({ className: '', html: pointSvg(f.kind, 30), iconSize: [30, 30], iconAnchor: [15, 15] }) });
-        layer.bindTooltip(f.name, { permanent: true, direction: 'right', className: 'feat-label', offset: [12, 0] });
-      } else if (f.type === 'line') {
-        layer = L.featureGroup([L.polyline(f.coords, { color: '#fff', weight: lineStyle(f.kind).weight + 3, opacity: 0.55 }), L.polyline(f.coords, lineStyle(f.kind))]);
-        const mid = f.coords[Math.floor((f.coords.length - 1) / 2)];
-        const nxt = f.coords[Math.min(f.coords.length - 1, Math.floor((f.coords.length - 1) / 2) + 1)];
-        L.tooltip({ permanent: true, direction: 'center', className: 'feat-label' }).setLatLng([(mid[0] + nxt[0]) / 2, (mid[1] + nxt[1]) / 2]).setContent(f.name).addTo(layer);
-        if (kindOf(f.kind).arrow) arrowHead(f.coords, f.kind)?.addTo(layer);
-      } else {
-        layer = L.polygon(f.coords, areaStyle(f.kind));
-        layer.bindTooltip(f.name, { permanent: true, direction: 'center', className: 'feat-label' });
-      }
-      layer.on('click', (e) => {
-        if (drawState.current) return;
-        L.DomEvent.stopPropagation(e);
-        setSel(f);
-      });
-      layer.addTo(g);
-    }
+    drawFeatures(featRef.current, visible, (f, e) => {
+      if (drawState.current) return;
+      L.DomEvent.stopPropagation(e);
+      setSel(f);
+    });
   }, [JSON.stringify(visible)]);
 
   // piešimo peržiūra
@@ -589,7 +499,7 @@ export function MapView() {
       return;
     }
     if (!meRef.current) {
-      meRef.current = L.marker([pos.lat, pos.lon], { interactive: false, icon: L.divIcon({ className: '', html: '<div class="me-dot"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }) }).addTo(map);
+      meRef.current = L.marker([pos.lat, pos.lon], { interactive: false, icon: meIcon() }).addTo(map);
       map.setView([pos.lat, pos.lon], Math.max(map.getZoom(), 15));
     } else meRef.current.setLatLng([pos.lat, pos.lon]);
   }, [pos]);

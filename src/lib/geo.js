@@ -74,6 +74,38 @@ export function bearing(a, b) {
 
 export const toMils = (deg) => Math.round((deg / 360) * 6400) % 6400;
 
+// Tinklelio (UTM) krypčiai: meridianų suartėjimo kampas zonoje (laipsniais, + į rytus nuo ašinio meridiano)
+export function gridConvergence(lat, lon) {
+  const zone = Math.floor((lon + 180) / 6) + 1;
+  const cm = zone * 6 - 183;
+  return (Math.atan(Math.tan(rad(lon - cm)) * Math.sin(rad(lat))) * 180) / Math.PI;
+}
+
+// Tinklelio azimutas (kaip matuojama žemėlapyje), laipsniais
+export const gridBearing = (a, b) => (bearing(a, b) - gridConvergence(a.lat, a.lon) + 360) % 360;
+
+export const mils4 = (deg) => String(Math.round(((deg / 360) * 6400) / 10) * 10 % 6400).padStart(4, '0');
+
+// Ugnies perkėlimas nuo žinomo taško (SHIFT): kryptis stebėtojas→taikinys, kairėn/dešinėn ir toliau/arčiau
+export function shiftFrom(observer, known, target) {
+  const az = gridBearing(observer, target);
+  const t = rad(az);
+  const m = (p) => ({ x: (p.lon - known.lon) * 111320 * Math.cos(rad(known.lat)), y: (p.lat - known.lat) * 110574 });
+  const v = m(target);
+  // sukame į tinklelio sistemą (suartėjimo kampu), kad sutaptų su azimutu
+  const g = rad(gridConvergence(known.lat, known.lon));
+  const gx = v.x * Math.cos(g) - v.y * Math.sin(g);
+  const gy = v.x * Math.sin(g) + v.y * Math.cos(g);
+  const along = gx * Math.sin(t) + gy * Math.cos(t);
+  const right = gx * Math.cos(t) - gy * Math.sin(t);
+  const r10 = (n) => Math.round(Math.abs(n) / 10) * 10;
+  return {
+    dir: mils4(az),
+    lr: r10(right) ? `${right > 0 ? 'right' : 'left'} ${r10(right)}` : '',
+    ap: r10(along) ? `${along > 0 ? 'add' : 'drop'} ${r10(along)}` : ''
+  };
+}
+
 export function fmtDist(m) {
   if (m < 1000) return `${Math.round(m)} m`;
   return `${(m / 1000).toFixed(m < 10000 ? 2 : 1)} km`;

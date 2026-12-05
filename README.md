@@ -39,6 +39,7 @@ Raportai (visiems): SALUTE, SITRAP, MEDEVAC (9 eilutės), LOGASREQ, ugnies iškv
 
 - **Ženklai rankiniu būdu.** Taškai (objektas, sava pozicija, BVG, SP, kontrolinis taškas, RP/ORP, CCP, aprūpinimas, NU taikinys, priešas, kliūtis), linijos (kontaktinė, PL, LD, LOA, riba, žygio ir žvalgybos maršrutai su rodykle, atakos ašis, priešo kryptis, kliūčių linija) ir zonos (OR, objekto zona, susitelkimo rajonas, sektorius, naikinimo zona, priešo rajonas). Koordinatės įvedamos ranka: pilnas MGRS, be zonos (`LA 8091 3058`), trumpai (`809 305`) arba laipsniais. Galima ir bakstelėti žemėlapyje.
 - **Sluoksniai:** bendras, valdymo linijos, žvalgyba, priešas, ugnis, logistika/MED – kiekvienas karys gali juos slėpti savo telefone.
+- **Vietos parinkimas žemėlapyje:** kiekviename koordinačių lauke (SALUTE, MEDEVAC, ugnies iškvietimas) – „Mano GPS“ arba „Žemėlapyje“: kryžiukas, bakstelėjimas arba ženklas iš sąrašo. Ugnies iškvietime POLAR ir SHIFT duomenys (kryptis tūkstantosiomis pagal tinklelį, atstumas, left/right, add/drop) apskaičiuojami automatiškai nuo stebėtojo vietos.
 - **Savi žemėlapiai:** BV įkelia kelias nuotraukas ar skaidres (topo lapą, C priedą, schemą) ir pririša jas prie koordinačių – dviem kampais arba dviem žinomais taškais. Paveikslėliai šifruojami ir keliauja atskirais failais, telefone veikia be interneto.
 
 ## Paleidimas (vieną kartą)
