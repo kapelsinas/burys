@@ -1,7 +1,8 @@
 import { useStore, setState, updateLocal } from '../lib/store.js';
 import { TopBar, SyncChip } from '../app.jsx';
 import { Card, Collapse, Icon, useNow, Empty } from '../components/ui.jsx';
-import { members, roleLabel, roleShort, unitById, squadOfMember, membersOfUnit, tasksFor, currentPassword, runningPassword, statusOf, personnelSummary } from '../lib/pkg.js';
+import { members, roleLabel, roleShort, unitById, squadOfMember, membersOfUnit, tasksFor, phaseNow, currentPassword, runningPassword, statusOf, personnelSummary } from '../lib/pkg.js';
+import { NowCard } from './Eiga.jsx';
 import { DUTIES, CHECKLISTS, ROLES } from '../lib/templates.js';
 import { toDTG, hhmm, fmtCountdown, distance, bearing, toMils, fmtDist, toMGRS } from '../lib/geo.js';
 import { unpublishedSections } from '../lib/sync.js';
@@ -75,6 +76,7 @@ export function Home({ me }) {
 
   const squad = squadOfMember(pkg, me);
   const phases = tasksFor(pkg, me);
+  const cur = phaseNow(mission, s.local);
   const myChecks = [...CHECKLISTS.ALL, ...(CHECKLISTS[me.role] || [])];
   const checks = s.local.checks || {};
   const pending = unpublishedSections();
@@ -103,6 +105,8 @@ export function Home({ me }) {
             </div>
           </a>
         )}
+
+        <NowCard pkg={pkg} me={me} s={s} />
 
         <div class="grid2">
           <div class="card tight">
@@ -159,25 +163,24 @@ export function Home({ me }) {
           {mission?.task ? <p style="font-weight:700;margin:0">{mission.task}</p> : <span class="muted">Misija dar neužpildyta.</span>}
         </a>
 
-        <div class="section-title">Mano užduotys</div>
+        <div class="row between section-title">
+          <span>Mano užduotys pagal fazes</span>
+          <a href="#/eiga" style="text-transform:none;letter-spacing:0">Visa eiga →</a>
+        </div>
         {phases.length === 0 && <Empty>Fazių dar nėra.</Empty>}
         <div class="stack tight">
           {phases.map(({ phase, items }, i) => (
-            <Collapse title={`${i + 1}. ${phase.name}`} sub={[phase.start, phase.end].filter(Boolean).join(' → ')} open={i === 0}>
-              {items.length ? (
-                items.map((it) => (
-                  <div class="task">
-                    <div class="who">{it.key === me.role ? ROLES[me.role]?.label : unitById(pkg, it.key)?.name || it.key}</div>
-                    <div class="pre">{it.text}</div>
-                  </div>
-                ))
-              ) : (
-                <small>Konkrečių užduočių nenurodyta – žiūrėk bendrą fazės eigą misijoje.</small>
-              )}
+            <Collapse title={`${i + 1}. ${phase.name}${cur && cur.i === i ? ' · DABAR' : ''}`} sub={[phase.start, phase.end].filter(Boolean).join(' → ')} open={cur ? cur.i === i : i === 0}>
+              {items.map((it) => (
+                <div class="task mine">
+                  <div class="who">{it.label}</div>
+                  <div class="pre">{it.text}</div>
+                </div>
+              ))}
               {phase.actions && (
-                <div style="margin-top:8px">
-                  <small class="kicker">Būrio veiksmai</small>
-                  <div class="pre" style="font-size:14px">{phase.actions}</div>
+                <div class="task all">
+                  <div class="who">Visi</div>
+                  <div class="pre">{phase.actions}</div>
                 </div>
               )}
             </Collapse>

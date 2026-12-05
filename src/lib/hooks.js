@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { getState, setState, updatePkg } from './store.js';
+import { getState, setState, updatePkg, updateLocal } from './store.js';
 import { memberById, canEdit, withSection } from './pkg.js';
 
 export function useRoute() {
@@ -36,4 +36,14 @@ export function editSection(key, fn) {
 
 export function setTheme(theme) {
   setState((s) => ({ settings: { ...s.settings, theme } }));
+}
+
+// Dabartinė fazė. BV keičia visiems (po paskelbimo), kiti – tik savo telefone.
+export function setPhase(i) {
+  const s = getState();
+  const m = s.pkg?.sections?.mission?.data;
+  if (!m) return;
+  const at = Date.now();
+  if (meOf(s)?.role === 'BV' && can('mission', s)) editSection('mission', (d) => ((d.now = { i, at }), d));
+  updateLocal((l) => ({ ...l, phase: { ...(l.phase || {}), [m.id || 'm']: { i, at } } }));
 }

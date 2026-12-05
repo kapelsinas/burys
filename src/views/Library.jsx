@@ -7,6 +7,7 @@ import { Field, Icon, Sheet, toast } from '../components/ui.jsx';
 import { can, editSection, go } from '../lib/hooks.js';
 import { randomId } from '../lib/crypto.js';
 import { DUTIES, ROLES, ROLE_ORDER } from '../lib/templates.js';
+import { drillDoc } from './Eiga.jsx';
 
 const files = import.meta.glob('../library/*.md', { query: '?raw', import: 'default', eager: true });
 
@@ -23,6 +24,14 @@ export function builtinDocs() {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([path, md]) => ({ id: 'b-' + path.split('/').pop().replace('.md', ''), title: titleOf(md), md, builtin: true }));
   docs.splice(1, 0, { id: 'b-roles', title: 'Rolės ir pareigos', md: rolesDoc(), builtin: true });
+  docs.splice(
+    2,
+    0,
+    ...['gynyba', 'puolimas', 'pasala'].map((t) => {
+      const md = drillDoc(t);
+      return { id: 'b-eiga-' + t, title: titleOf(md), md, builtin: true };
+    })
+  );
   return docs;
 }
 

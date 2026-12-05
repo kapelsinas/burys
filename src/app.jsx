@@ -6,6 +6,7 @@ import { parseInvite, fetchUpdate } from './lib/sync.js';
 import { Welcome, JoinView } from './views/Onboarding.jsx';
 import { Home } from './views/Home.jsx';
 import { MissionView, MissionEdit } from './views/Mission.jsx';
+import { Eiga } from './views/Eiga.jsx';
 import { MapView } from './views/Map.jsx';
 import { Reports } from './views/Reports.jsx';
 import { More } from './views/More.jsx';
@@ -27,7 +28,7 @@ function applyTheme(theme) {
 
 const TABS = [
   { path: '/', label: 'Aš', icon: 'home' },
-  { path: '/misija', label: 'Misija', icon: 'mission' },
+  { path: '/eiga', label: 'Eiga', icon: 'mission', also: '/misija' },
   { path: '/zemelapis', label: 'Žemėlapis', icon: 'map' },
   { path: '/raportai', label: 'Raportai', icon: 'report' },
   { path: '/daugiau', label: 'Daugiau', icon: 'more' }
@@ -35,11 +36,12 @@ const TABS = [
 
 function TabBar({ route }) {
   const active = (p) => (p === '/' ? route === '/' : route === p || route.startsWith(p + '/'));
-  const moreActive = !TABS.slice(0, 4).some((t) => active(t.path));
+  const on = (t) => active(t.path) || (t.also && active(t.also));
+  const moreActive = !TABS.slice(0, 4).some(on);
   return (
     <nav class="tabbar">
       {TABS.map((t) => (
-        <a href={'#' + t.path} class={(t.path === '/daugiau' ? moreActive : active(t.path)) ? 'on' : ''}>
+        <a href={'#' + t.path} class={(t.path === '/daugiau' ? moreActive : on(t)) ? 'on' : ''}>
           <Icon name={t.icon} />
           {t.label}
         </a>
@@ -133,6 +135,9 @@ export function App() {
   switch (seg1 || '') {
     case '':
       view = <Home me={me} />;
+      break;
+    case 'eiga':
+      view = <Eiga me={me} src={seg2} />;
       break;
     case 'misija':
       view = seg2 === 'redaguoti' ? <MissionEdit me={me} /> : <MissionView me={me} />;

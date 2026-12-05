@@ -2,6 +2,7 @@
 // Kiekviena sekcija turi savo atnaujinimo laiką (u) – sujungiant laimi naujesnė.
 import { randomId } from './crypto.js';
 import { ROLES, missionTemplate, DEFAULT_INVENTORY } from './templates.js';
+import { groupLabel } from './eigos.js';
 
 export function newPackage({ name, bvName, bvRank }) {
   const id = randomId(6);
@@ -184,18 +185,45 @@ export function sectionLabel(pkg, key) {
 }
 
 // Užduotys pagal fazes konkrečiam nariui
-export function tasksFor(pkg, m) {
-  const mission = pkg?.sections?.mission?.data;
-  if (!mission || !m) return [];
+// Kas kokią užduotį gauna fazėje: skyriaus (pagal grupę), grandies, rolės. „Visi“ – phase.actions.
+export function taskKeysFor(pkg, m) {
+  if (!m) return [];
   const squad = squadOfMember(pkg, m);
   const keys = [];
   if (squad) keys.push(squad.id);
   if (m.unitId && m.unitId !== squad?.id && m.unitId !== 'hq') keys.push(m.unitId);
   keys.push(m.role);
-  return (mission.phases || []).map((ph) => ({
+  return keys;
+}
+
+export function taskLabel(pkg, k, mission = pkg?.sections?.mission?.data) {
+  const u = unitById(pkg, k);
+  if (u) {
+    const g = groupLabel(mission?.type, mission?.groups?.[k]);
+    return g ? `${u.name} – ${g}` : u.name;
+  }
+  return ROLES[k]?.label || k;
+}
+
+export function tasksFor(pkg, m, phases = pkg?.sections?.mission?.data?.phases) {
+  const mission = pkg?.sections?.mission?.data;
+  if (!phases || !m) return [];
+  const keys = taskKeysFor(pkg, m);
+  return phases.map((ph) => ({
     phase: ph,
-    items: keys.map((k) => ({ key: k, text: ph.tasks?.[k] })).filter((x) => x.text && x.text.trim())
+    items: keys.map((k) => ({ key: k, label: taskLabel(pkg, k, mission), text: ph.tasks?.[k] })).filter((x) => x.text && x.text.trim())
   }));
+}
+
+// Dabartinė fazė: BV nustato visiems (mission.now), bet kiekvienas gali pasislinkti savo telefone
+// (pvz. išgirdęs per radiją). Galioja naujesnis.
+export function phaseNow(mission, local) {
+  if (!mission?.phases?.length) return null;
+  const bv = mission.now;
+  const mine = local?.phase?.[mission.id || 'm'];
+  const pick = mine && (!bv || mine.at > bv.at) ? { ...mine, src: 'me' } : bv ? { ...bv, src: 'bv' } : null;
+  if (!pick) return null;
+  return { ...pick, i: Math.max(0, Math.min(mission.phases.length - 1, pick.i)) };
 }
 
 // Dabartinis slaptažodis

@@ -220,6 +220,28 @@ input[type='checkbox'] { width: 22px; height: 22px; min-height: 0; accent-color:
 .phase .when { font-size: 13px; color: var(--muted); }
 .task { background: var(--surface2); border-radius: 8px; padding: 8px 10px; margin-top: 6px; }
 .task .who { font-size: 12px; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
+.task.mine { border-left: 3px solid var(--accent); background: var(--surface2); }
+.task.mine .pre { font-weight: 600; }
+.task.all { background: transparent; border: 1px dashed var(--line); }
+.task.all .who { color: var(--muted); }
+.when { font-size: 13px; color: var(--muted); }
+
+/* Eiga */
+.steps { display: flex; flex-direction: column; gap: 10px; }
+.step { display: grid; grid-template-columns: 34px 1fr; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; }
+.step.now { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.step-n { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: var(--surface2); border: 1px solid var(--line); }
+.step.now .step-n { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.step h3 { margin: 4px 0 2px; font-size: 17px; }
+.step-b { min-width: 0; }
+.keypoints { margin: 0; padding-left: 18px; font-size: 14px; }
+.keypoints li { margin-bottom: 3px; }
+.progress { height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+.progress > div { height: 100%; background: var(--accent); transition: width 0.2s; }
+button.learn { flex-direction: column; min-height: 220px; width: 100%; padding: 18px; gap: 8px; font-weight: 600; background: var(--surface); }
+button.learn:disabled { opacity: 1; cursor: default; }
+.now-card { border-color: var(--accent); margin-bottom: 12px; }
+.now-title { margin: 4px 0 2px; font-size: 22px; line-height: 1.2; }
 
 .countdown { font-variant-numeric: tabular-nums; }
 .timeline { display: flex; flex-direction: column; }

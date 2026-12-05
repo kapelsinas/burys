@@ -18,7 +18,7 @@ const initial = {
   syncState: 'idle', // idle | syncing | ok | offline | error
   syncError: '',
   settings: { night: false },
-  local: { casualties: [], checks: {}, readNotices: [], drafts: {} }
+  local: { casualties: [], checks: {}, readNotices: [], drafts: {}, phase: {} }
 };
 
 let state = { ...initial };

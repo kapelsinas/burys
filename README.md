@@ -12,6 +12,16 @@ Būrio valdymo programėlė (PWA) pratyboms: misija, rolės, sudėtis, ryšiai, 
 - **Sinchronizacija.** Paketas skelbiamas į šio repo šaką `data` (`p/<id>.burys`). Kiti jį parsisiunčia iš `raw.githubusercontent.com` kas 5 min., kai yra internetas. Be interneto – paketo failas per Signal arba pakeitimų kodas / QR.
 - **Hierarchija.** BV tvarko viską. Skyriaus vadas – savo skyrių (grandys, rolės, šaukiniai). BVP – personalo statusą, šaudmenis, inventorių ir pranešimus. Ryšininkas – ryšius. Kiekvienas skelbia tik savo dalį; sujungiama pagal naujausią kiekvienos dalies versiją.
 
+## Eiga – kas ką daro
+
+Gynyba, puolimas ir pasala turi standartines eigas (`src/lib/eigos.js`):
+
+- **Gynyba (8):** pasiruošimas → rekognoskuotė ir užėmimas → pozicijų įrengimas (darbų eiliškumas) → gynyba ir stebėjimas → priešo artėjimas → atakos atrėmimas → kontrataka / atsitraukimas → įsitvirtinimas ir reorganizacija.
+- **Puolimas (7):** susitelkimo rajonas → žvalgyba → judėjimas į LD → manevras → išsidėstymas → šturmas → įsitvirtinimas ir reorganizacija.
+- **Pasala (9):** pasiruošimas → žygis į ORP → ORP ir vadų žvalgyba → užėmimas (apsauga → parama → naikinimas) → laukimas → iniciavimas ir ugnis → kratymas → atsitraukimas → ORP reorganizacija.
+
+Kiekviename žingsnyje yra tekstas visiems, kiekvienai grupei (pvz. naikinimo / paramos / apsaugos) ir kiekvienai rolei (BV, BVP, RYŠ, PAR, SKV, GV, KS, GS, ŠG, TŠ, Š). BV pasirenka misijos tipą, paskiria skyriams grupes ir pataiso tekstus. Karys pradžios ekrane mato **dabartinę fazę ir tik savo užduotis**, o skiltyje „Eiga“ – visą tvarką ir „Mokytis“ režimą. Dabartinę fazę visiems keičia BV; kiekvienas gali pasislinkti ir savo telefone, pvz. išgirdęs per radiją.
+
 ## Rolių vaizdai
 
 | Rolė | Ką mato / daro |

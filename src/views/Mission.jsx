@@ -3,16 +3,18 @@ import { useStore } from '../lib/store.js';
 import { TopBar } from '../app.jsx';
 import { Card, Field, Icon, Seg, ListEditor, Collapse, toast } from '../components/ui.jsx';
 import { can, editSection, go } from '../lib/hooks.js';
-import { squads, teamsOf, unitById } from '../lib/pkg.js';
+import { squads, teamsOf, unitById, taskLabel } from '../lib/pkg.js';
 import { MISSION_TYPES, missionTemplate, TIME_PRESETS, ROLES } from '../lib/templates.js';
+import { DRILLS, ROLE_KEYS, defaultGroups, phasesFromDrill, reassignGroup } from '../lib/eigos.js';
 import { toDTG } from '../lib/geo.js';
 import { randomId } from '../lib/crypto.js';
 import { shareText } from '../lib/sync.js';
 
-const HQ_KEYS = ['BVP', 'PAR', 'RYS'];
+const HQ_KEYS = ['BV', 'BVP', 'RYS', 'PAR'];
+const SQUAD_ROLE_KEYS = ROLE_KEYS.filter((k) => !HQ_KEYS.includes(k));
 
 function keyLabel(pkg, k) {
-  return unitById(pkg, k)?.name || ROLES[k]?.label || k;
+  return taskLabel(pkg, k);
 }
 
 function Block({ title, children }) {
@@ -101,6 +103,9 @@ export function MissionView() {
         }
       />
       <main class="page">
+        <a href="#/eiga/misija" class="btn btn-primary btn-block" style="margin-bottom:12px">
+          <Icon name="mission" /> Eiga ir mano užduotys
+        </a>
         <div class="card accent">
           <div class="kicker">2. Uždavinys</div>
           <p style="font-size:18px;font-weight:700;margin:4px 0 0">{m.task || <span class="muted">Dar neįrašytas.</span>}</p>
@@ -113,7 +118,10 @@ export function MissionView() {
           <KV rows={[['OWN', m.intent.endState.own], ['ENY', m.intent.endState.eny], ['Vietovė', m.intent.endState.terrain], ['Civiliai', m.intent.endState.civ]]} />
         </Block>
 
-        <div class="section-title">Eiga – {m.phases.length} fazės</div>
+        <div class="row between section-title">
+          <span>Eiga – {m.phases.length} fazės</span>
+          <a href="#/eiga/misija" style="text-transform:none;letter-spacing:0">Pagal roles →</a>
+        </div>
         <div class="card">
           {m.phases.map((p, i) => (
             <div class="phase">
@@ -248,14 +256,19 @@ export function MissionEdit({ me }) {
   const set = (fn) => editSection('mission', (d) => (fn(d), d));
   const sq = squads(pkg);
   const taskKeys = [...sq.map((u) => u.id), ...HQ_KEYS];
+  const drill = DRILLS[m.type];
 
   const applyType = (type) => {
     if (type === m.type) return;
     if (!confirm(`Pritaikyti šabloną „${MISSION_TYPES[type].label}“? Fazės ir „veiksmai jei“ bus pakeisti šablono tekstu (uždavinys, ketinimas ir laikai liks).`)) return;
     const t = missionTemplate(type);
     set((d) => {
+      const g = defaultGroups(type, squads(pkg).map((u) => u.id));
+      d.id = d.id || t.id;
       d.type = type;
-      d.phases = t.phases;
+      d.groups = g;
+      d.phases = phasesFromDrill(type, g);
+      d.now = null;
       d.coord.actionsOn = t.coord.actionsOn;
     });
   };
@@ -310,20 +323,59 @@ export function MissionEdit({ me }) {
 
         {tab === 'fazes' && (
           <div class="stack">
+            {drill && (
+              <Card title="Skyrių grupės" kicker={drill.label}>
+                <div class="stack tight">
+                  {sq.map((u) => (
+                    <label class="row">
+                      <span class="grow" style="font-weight:700">{u.name}</span>
+                      <select style="width:auto;min-width:180px" value={m.groups?.[u.id] || ''} onChange={(e) => set((d) => reassignGroup(d, u.id, e.currentTarget.value))}>
+                        <option value="">– nepaskirta –</option>
+                        {Object.entries(drill.groups).map(([g, l]) => (
+                          <option value={g}>{l}</option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
+                </div>
+                <small style="display:block;margin-top:8px">Pakeitus grupę, skyriaus užduotys fazėse persirašo pagal standartinę eigą (jei jų netaisei ranka).</small>
+                <button
+                  class="btn-sm"
+                  style="margin-top:8px"
+                  onClick={() =>
+                    confirm('Atkurti standartinę eigą? Visi fazių tekstai bus pakeisti standartiniais (grupės liks).') &&
+                    set((d) => {
+                      d.phases = phasesFromDrill(d.type, d.groups || defaultGroups(d.type, sq.map((u) => u.id)));
+                      d.now = null;
+                    })
+                  }
+                >
+                  Atkurti standartinę eigą
+                </button>
+              </Card>
+            )}
             {m.phases.map((p, i) => (
               <Collapse title={`${i + 1}. ${p.name || 'Fazė'}`} sub={`${p.start || '…'} → ${p.end || '…'}`} open={i === 0}>
                 <div class="stack">
                   <Field label="Pavadinimas" value={p.name} onInput={(v) => set((d) => (d.phases[i].name = v))} />
                   <div class="grid2">
                     <Field label="Prasideda" value={p.start} onInput={(v) => set((d) => (d.phases[i].start = v))} />
-                    <Field label="Baigiasi" value={p.end} onInput={(v) => set((d) => (d.phases[i].end = v))} />
+                    <Field label="Baigiasi / signalas" value={p.end} onInput={(v) => set((d) => (d.phases[i].end = v))} />
                   </div>
                   <Field label="Tikėtini priešo veiksmai" multiline value={p.enemy} onInput={(v) => set((d) => (d.phases[i].enemy = v))} />
-                  <Field label="Mūsų veiksmai (bendrai)" multiline rows={4} value={p.actions} onInput={(v) => set((d) => (d.phases[i].actions = v))} />
-                  <div class="kicker">Užduotys padaliniams ir rolėms</div>
+                  <Field label="Visi (bendri veiksmai)" multiline rows={4} value={p.actions} onInput={(v) => set((d) => (d.phases[i].actions = v))} />
+                  <div class="kicker">Skyriai ir vadovybė</div>
                   {taskKeys.map((k) => (
                     <Field label={keyLabel(pkg, k)} multiline rows={2} value={p.tasks?.[k] || ''} onInput={(v) => set((d) => ((d.phases[i].tasks ||= {})[k] = v))} />
                   ))}
+                  <details>
+                    <summary class="muted" style="cursor:pointer;padding:6px 0">Rolės skyriuose (SKV, GV, KS, šauliai…)</summary>
+                    <div class="stack" style="margin-top:8px">
+                      {SQUAD_ROLE_KEYS.map((k) => (
+                        <Field label={ROLES[k].label} multiline rows={2} value={p.tasks?.[k] || ''} onInput={(v) => set((d) => ((d.phases[i].tasks ||= {})[k] = v))} />
+                      ))}
+                    </div>
+                  </details>
                   <details>
                     <summary class="muted" style="cursor:pointer;padding:6px 0">Užduotys grandims (nebūtina)</summary>
                     <div class="stack" style="margin-top:8px">
