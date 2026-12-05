@@ -14,6 +14,7 @@ const initial = {
   lastPublished: 0, // kada paskutinį kartą paskelbta
   remoteU: {}, // sekcijų laikai, kokie yra internete
   sentU: {}, // sekcijų laikai, išsiųsti BV kodu
+  assetsUp: {}, // žemėlapių paveikslėliai, jau įkelti į GitHub
   syncState: 'idle', // idle | syncing | ok | offline | error
   syncError: '',
   settings: { night: false },

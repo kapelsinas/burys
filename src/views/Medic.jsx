@@ -130,7 +130,7 @@ export function Medic() {
     const chosen = list.filter((c) => sel.includes(c.id));
     if (!chosen.length) return toast('Pažymėk sužeistuosius');
     const d = medevacDraftFrom(chosen);
-    updateLocal((l) => ({ ...l, drafts: { ...l.drafts, medevac: { ...(l.drafts?.medevac || {}), ...d, l1: ccps[0]?.name || l.drafts?.medevac?.l1 || '' } } }));
+    updateLocal((l) => ({ ...l, drafts: { ...l.drafts, medevac: { ...(l.drafts?.medevac || {}), ...d, l1: (ccps[0] && `${toMGRS(ccps[0].coords[0][0], ccps[0].coords[0][1])} (${ccps[0].name})`) || l.drafts?.medevac?.l1 || '' } } }));
     go('/raportai/medevac');
   };
 

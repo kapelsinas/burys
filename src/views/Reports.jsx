@@ -224,7 +224,7 @@ function Medevac({ me }) {
   const def = useDefaults(me);
   const [d, set, reset] = useDraft('medevac', () => ({
     ...def,
-    l1: ccp ? ccp.name : '',
+    l1: ccp ? `${toMGRS(ccp.coords[0][0], ccp.coords[0][1])} (${ccp.name})` : '',
     l2: [c.nets.find((n) => /būr/i.test(n.name))?.primary, def.from, pw?.challenge].filter(Boolean).join(', '),
     l3: { A: 0, B: 0, C: 0, D: 0, E: 0 },
     l4: ['A'],

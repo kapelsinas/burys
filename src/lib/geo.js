@@ -18,23 +18,41 @@ export function formatMGRS(raw) {
   return `${m[1]} ${m[2]} ${digits.slice(0, half)} ${digits.slice(half)}`.trim();
 }
 
-// Priima MGRS ("35U LA 80916 30589") arba "54.409094, 25.165173"
-export function parseCoord(text) {
+// Priima: pilną MGRS ("35U LA 80916 30589"), be zonos ("LA 80916 30589"),
+// trumpą nuorodą ("809 305", "8091 3058", "80916 30589") arba "54.409094, 25.165173".
+// Trūkstama zona ir 100 km kvadratas imami iš ctx (pvz. žemėlapio centro).
+export function parseCoord(text, ctx) {
   const t = String(text || '').trim();
   if (!t) return null;
-  const dec = t.match(/^(-?\d{1,2}(?:[.,]\d+)?)\s*[,; ]\s*(-?\d{1,3}(?:[.,]\d+)?)$/);
+  const dec = t.match(/^(-?\d{1,2}[.,]\d+)\s*[,; ]\s*(-?\d{1,3}[.,]\d+)$/);
   if (dec) {
     const lat = parseFloat(dec[1].replace(',', '.'));
     const lon = parseFloat(dec[2].replace(',', '.'));
     if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) return { lat, lon };
   }
+  let compact = t.replace(/\s+/g, '').toUpperCase();
+  const ref = ctx ? String(forwardSafe(ctx.lon, ctx.lat)).replace(/\s+/g, '') : '';
+  const refM = ref.match(/^(\d{1,2}[C-X])([A-Z]{2})/);
+  if (/^[A-Z]{2}\d+$/.test(compact) && refM) compact = refM[1] + compact;
+  else if (/^\d+$/.test(compact) && refM) {
+    // trumpa nuoroda be raidžių: jei įvesta skaitmenų mažiau nei 10, papildome nuliais iki metrų
+    if (compact.length % 2) return null;
+    compact = refM[1] + refM[2] + compact;
+  }
+  if (!/^\d{1,2}[C-X][A-Z]{2}\d{2,10}$/.test(compact) || compact.replace(/^\d{1,2}[C-X][A-Z]{2}/, '').length % 2) return null;
   try {
-    const compact = t.replace(/\s+/g, '').toUpperCase();
-    if (!/^\d{1,2}[C-X][A-Z]{2}\d{2,10}$/.test(compact) || (compact.replace(/^\d{1,2}[C-X][A-Z]{2}/, '').length % 2)) return null;
     const [lon, lat] = toPoint(compact);
     return { lat, lon };
   } catch {
     return null;
+  }
+}
+
+function forwardSafe(lon, lat) {
+  try {
+    return forward([lon, lat], 5);
+  } catch {
+    return '';
   }
 }
 

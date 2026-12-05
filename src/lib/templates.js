@@ -161,20 +161,6 @@ export function missionTemplate(type) {
 
 export const TIME_PRESETS = ['WARNO', 'Backbrief KV', 'Įsakymo skelbimas', 'Treniruotės', 'PCC / PCI', 'Išvykimas', 'Pozicijos užimtos (NVK)', 'H valanda', 'Ryšio patikra', 'Naktinis režimas', 'Saulėlydis', 'Užduoties riba'];
 
-export const FEATURE_KINDS = {
-  AO: { label: 'OR riba', color: '#111111' },
-  OBJ: { label: 'Objektas', color: '#b3261e' },
-  ENY: { label: 'Priešas', color: '#d32f2f' },
-  BVG: { label: 'BVG', color: '#1565c0' },
-  CCP: { label: 'CCP', color: '#2e7d32' },
-  SP: { label: 'Stebėjimo postas', color: '#6a1b9a' },
-  NU: { label: 'NU taikinys', color: '#ef6c00' },
-  ATT: { label: 'ATT PSN / LD', color: '#00838f' },
-  ORP: { label: 'ORP / susitelkimas', color: '#5d4037' },
-  RP: { label: 'Kontrolinis taškas', color: '#455a64' },
-  KT: { label: 'Kita', color: '#37474f' }
-};
-
 export const INVENTORY_CATEGORIES = {
   I: 'I klasė – maistas, vanduo',
   II: 'II klasė – apranga, ekipuotė',

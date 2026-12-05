@@ -23,7 +23,7 @@ export function Welcome() {
     const ghCfg = { owner: g.owner, repo: g.repo, branch: 'data', token: '' };
     const url = rawUrl(ghCfg, pkg.id);
     if (url) pkg.sections.meta.data.updateUrl = url;
-    setState({ pkg, key: newKey(), meId: bvId, gh: ghCfg, updateUrl: url, lastPublished: 0, lastSync: 0, remoteU: {}, sentU: {}, local: { casualties: [], checks: {}, readNotices: [], drafts: {} } });
+    setState({ pkg, key: newKey(), meId: bvId, gh: ghCfg, updateUrl: url, lastPublished: 0, lastSync: 0, remoteU: {}, sentU: {}, assetsUp: {}, local: { casualties: [], checks: {}, readNotices: [], drafts: {} } });
     location.hash = '#/';
     toast('Būrys sukurtas');
   };
@@ -123,6 +123,7 @@ export function JoinView({ invite, onDone }) {
       lastPublished: sameP ? st.lastPublished : 0,
       remoteU: sameP ? st.remoteU : {},
       sentU: sameP ? st.sentU : {},
+      assetsUp: sameP ? st.assetsUp : {},
       local: sameP ? st.local : { casualties: [], checks: {}, readNotices: [], drafts: {} }
     });
     if (getState().pkg) return setPhase('ready');

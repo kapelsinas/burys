@@ -2,6 +2,7 @@ import { getState, setState } from './store.js';
 import { sealJSON, openJSON, b64uEncode, b64uDecode } from './crypto.js';
 import { mergePackages, sectionsNewerThan } from './pkg.js';
 import { strToU8, strFromU8 } from 'fflate';
+import { fetchMissingAssets, publishAssets, importAssetText } from './assets.js';
 
 // ---------- GitHub numatytieji ----------
 export function detectGithub() {
@@ -62,6 +63,7 @@ export async function fetchUpdate({ silent = false } = {}) {
       const changed = applyEnvelope(env);
       if (env.kind === 'pkg') setState({ remoteU: sectionStamps(env.pkg) });
       setState({ syncState: 'ok', lastSync: Date.now(), syncError: '' });
+      fetchMissingAssets();
       return { ok: true, changed };
     } catch (e) {
       setState({ syncState: navigator.onLine ? 'error' : 'offline', syncError: e.message });
@@ -165,6 +167,7 @@ export async function publish() {
       } else if (res.status !== 404) {
         throw new Error('GitHub klaida ' + res.status);
       }
+      if (attempt === 0) await publishAssets(gh, { owner, repo, branch }, utf8ToB64);
       const sealed = await sealJSON({ kind: 'pkg', pkg: getState().pkg }, s.key);
       const put = await gh(`/repos/${owner}/${repo}/contents/${path}`, {
         method: 'PUT',
@@ -222,6 +225,10 @@ export async function makeUpdateCode(sectionKeys) {
 export async function importSealed(text, keyOverride) {
   const key = keyOverride || getState().key;
   if (!key) throw new Error('Pirmiausia atidarykite kvietimo nuorodą');
+  if (String(text).trim().startsWith('B2.')) {
+    await importAssetText(text, key);
+    return ['map'];
+  }
   const env = await openJSON(text, key);
   return applyEnvelope(env);
 }

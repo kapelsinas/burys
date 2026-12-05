@@ -57,3 +57,36 @@ export async function openJSON(sealed, keyB64u) {
   }
   return JSON.parse(strFromU8(gunzipSync(new Uint8Array(plain))));
 }
+
+// Dvejetainiai failai (žemėlapių paveikslėliai): "B2." + base64url(iv + šifrogramos)
+// Viduje: 4 baitai antraštės ilgis, antraštė (JSON), turinys
+export async function sealBytes(header, bytes, keyB64u) {
+  const key = await importKey(keyB64u);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const h = strToU8(JSON.stringify(header));
+  const plain = new Uint8Array(4 + h.length + bytes.length);
+  new DataView(plain.buffer).setUint32(0, h.length);
+  plain.set(h, 4);
+  plain.set(bytes, 4 + h.length);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain));
+  const out = new Uint8Array(12 + ct.length);
+  out.set(iv, 0);
+  out.set(ct, 12);
+  return 'B2.' + b64uEncode(out);
+}
+
+export async function openBytes(sealed, keyB64u) {
+  const txt = String(sealed).trim();
+  if (!txt.startsWith('B2.')) throw new Error('Tai ne BŪRYS failas');
+  const data = b64uDecode(txt.slice(3));
+  const key = await importKey(keyB64u);
+  let plain;
+  try {
+    plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: data.subarray(0, 12) }, key, data.subarray(12)));
+  } catch {
+    throw new Error('Nepavyko iššifruoti – raktas netinka šiam būriui');
+  }
+  const hl = new DataView(plain.buffer, plain.byteOffset).getUint32(0);
+  const header = JSON.parse(strFromU8(plain.subarray(4, 4 + hl)));
+  return { header, bytes: plain.slice(4 + hl) };
+}

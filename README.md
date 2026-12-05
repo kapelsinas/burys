@@ -25,7 +25,11 @@ Būrio valdymo programėlė (PWA) pratyboms: misija, rolės, sudėtis, ryšiai, 
 
 Raportai (visiems): SALUTE, SITRAP, MEDEVAC (9 eilutės), LOGASREQ, ugnies iškvietimas – pagal LK formas, tekstas kopijuojamas į Signal.
 
-Žemėlapis: topo / palydovas / OSM, MGRS, GPS, atstumas ir azimutas (tūkstantosiomis, 6400). Importas ir eksportas – koordinačių programėlės zip formatu ir GPX.
+Žemėlapis: topo / palydovas / OSM arba be pagrindo, MGRS, GPS, atstumas ir azimutas (tūkstantosiomis, 6400).
+
+- **Ženklai rankiniu būdu.** Taškai (objektas, sava pozicija, BVG, SP, kontrolinis taškas, RP/ORP, CCP, aprūpinimas, NU taikinys, priešas, kliūtis), linijos (kontaktinė, PL, LD, LOA, riba, žygio ir žvalgybos maršrutai su rodykle, atakos ašis, priešo kryptis, kliūčių linija) ir zonos (OR, objekto zona, susitelkimo rajonas, sektorius, naikinimo zona, priešo rajonas). Koordinatės įvedamos ranka: pilnas MGRS, be zonos (`LA 8091 3058`), trumpai (`809 305`) arba laipsniais. Galima ir bakstelėti žemėlapyje.
+- **Sluoksniai:** bendras, valdymo linijos, žvalgyba, priešas, ugnis, logistika/MED – kiekvienas karys gali juos slėpti savo telefone.
+- **Savi žemėlapiai:** BV įkelia kelias nuotraukas ar skaidres (topo lapą, C priedą, schemą) ir pririša jas prie koordinačių – dviem kampais arba dviem žinomais taškais. Paveikslėliai šifruojami ir keliauja atskirais failais, telefone veikia be interneto.
 
 ## Paleidimas (vieną kartą)
 

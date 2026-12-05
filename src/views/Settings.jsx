@@ -76,7 +76,7 @@ export function Settings() {
               class="btn-danger btn-sm"
               onClick={() => {
                 if (!confirm('Sukurti naują raktą? Seni kvietimai nustos veikti.')) return;
-                setState({ key: newKey(), remoteU: {}, sentU: {} });
+                setState({ key: newKey(), remoteU: {}, sentU: {}, assetsUp: {} });
                 toast('Naujas raktas sukurtas – išsiųsk naujus kvietimus ir paskelbk');
               }}
             >
