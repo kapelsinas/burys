@@ -1,0 +1,47 @@
+# BŪRYS
+
+Būrio valdymo programėlė (PWA) pratyboms: misija, rolės, sudėtis, ryšiai, žemėlapis, aprūpinimas ir raportai. Veikia be interneto, o kai internetas yra – atsinaujina pati.
+
+**Tik mokymams.** Nenaudoti įslaptintai informacijai.
+
+## Kaip tai veikia
+
+- **Viskas telefone.** Programėlė įsidiegia į pradžios ekraną ir veikia be ryšio. Paskutinė misijos, sudėties, slaptažodžių ir žemėlapio versija visada lieka telefone.
+- **Vienas užšifruotas paketas.** BV sukuria būrį – sugeneruojamas 256 bitų raktas. Visi būrio duomenys keliauja tik užšifruoti (AES-256-GCM). Raktas yra tik kvietimo nuorodos `#` dalyje, kuri į jokį serverį nesiunčiama.
+- **Kvietimai.** BV kiekvienam kariui sugeneruoja asmeninę nuorodą arba QR. Atidaręs ją karys automatiškai gauna savo rolę.
+- **Sinchronizacija.** Paketas skelbiamas į šio repo šaką `data` (`p/<id>.burys`). Kiti jį parsisiunčia iš `raw.githubusercontent.com` kas 5 min., kai yra internetas. Be interneto – paketo failas per Signal arba pakeitimų kodas / QR.
+- **Hierarchija.** BV tvarko viską. Skyriaus vadas – savo skyrių (grandys, rolės, šaukiniai). BVP – personalo statusą, šaudmenis, inventorių ir pranešimus. Ryšininkas – ryšius. Kiekvienas skelbia tik savo dalį; sujungiama pagal naujausią kiekvienos dalies versiją.
+
+## Rolių vaizdai
+
+| Rolė | Ką mato / daro |
+| --- | --- |
+| Visi | „Aš“: rolė, užduotys pagal fazes, dabartinis slaptažodis, kitas laikas su atgaline atskaita, pareigos, patikra prieš išvykstant |
+| BV | Sudėtis ir kvietimai, misijos redagavimas (gynyba / puolimas / pasala šablonai pagal FCORD), ryšiai, žemėlapis, pranešimai, biblioteka, skelbimas |
+| Skyriaus vadas | Savo skyrius: kariai, grandys, specialybės; pakeitimai skelbiami arba siunčiami BV kodu |
+| BVP | Personalo statusas (kovinė galia %, SITREP F1), šaudmenų statusas, daiktai ir rezervas, LOGREQ |
+| Paramedikas | Sužeistųjų kortelės (MIST, turnikėto laikas), MEDEVAC iš pažymėtų |
+| Ryšininkas | PACE, dažniai, šaukiniai, slaptažodžiai, kodiniai žodžiai ir taškai |
+
+Raportai (visiems): SALUTE, SITRAP, MEDEVAC (9 eilutės), LOGASREQ, ugnies iškvietimas – pagal LK formas, tekstas kopijuojamas į Signal.
+
+Žemėlapis: topo / palydovas / OSM, MGRS, GPS, atstumas ir azimutas (tūkstantosiomis, 6400). Importas ir eksportas – koordinačių programėlės zip formatu ir GPX.
+
+## Paleidimas (vieną kartą)
+
+1. Šiame repo: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+2. Kiekvienas `main` šakos atnaujinimas automatiškai paskelbia programėlę adresu `https://<savininkas>.github.io/<repo>/`.
+3. BV telefone: atidaryk adresą → „Bendrinti“ → „Į pradžios ekraną“ (iPhone) arba „Įdiegti programą“ (Android).
+4. BV programėlėje: **Daugiau → Sinchronizacija → Skelbimas internetu** – įvesk GitHub raktą (fine-grained token tik šiam repo, *Contents: Read and write*).
+
+## Biblioteka
+
+Bendra medžiaga – `src/library/*.md` (vieša, nes repo viešas). Būrio medžiagą BV prideda programėlėje (**Daugiau → Biblioteka → Pridėti**) – ji keliauja užšifruotame pakete.
+
+## Kūrimas
+
+```bash
+npm install
+npm run dev      # vystymas
+npm run build    # gamybinė versija į dist/
+```
