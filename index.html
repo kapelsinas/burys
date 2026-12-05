@@ -13,8 +13,45 @@
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <title>BŪRYS</title>
+    <script>
+      // Tema iš karto (kad užsklanda nemirgėtų): paskutinė pasirinkta saugoma ir localStorage
+      try {
+        var t = localStorage.getItem('burys:theme');
+        if (t) document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+    <style>
+      #splash { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #11140f; color: #c9d77a; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; transition: opacity 0.35s ease, visibility 0.35s; }
+      #splash.hide { opacity: 0; visibility: hidden; }
+      #splash svg { width: 112px; height: 112px; }
+      #splash .chev { fill: none; stroke: currentColor; stroke-width: 44; stroke-linecap: round; stroke-linejoin: round; opacity: 0.15; animation: chev 1.2s ease-in-out infinite; }
+      #splash .chev:nth-child(2) { animation-delay: 0.15s; }
+      #splash .chev:nth-child(3) { animation-delay: 0.3s; }
+      @keyframes chev { 0%, 100% { opacity: 0.15; transform: translateY(-14px); } 35%, 60% { opacity: 1; transform: translateY(0); } }
+      #splash h1 { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: 0.32em; padding-left: 0.32em; color: #e8ecd8; }
+      #splash .bar { width: 140px; height: 3px; border-radius: 2px; background: rgba(201, 215, 122, 0.18); overflow: hidden; }
+      #splash .bar::after { content: ''; display: block; width: 40%; height: 100%; background: currentColor; border-radius: 2px; animation: bar 1.1s ease-in-out infinite; }
+      @keyframes bar { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+      #splash small { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #8f9a78; }
+      :root[data-theme='night'] #splash { background: #000; color: #ff3b30; }
+      :root[data-theme='night'] #splash h1 { color: #ff3b30; }
+      :root[data-theme='night'] #splash small { color: #a0261f; }
+      :root[data-theme='day'] #splash { background: #f3f2ea; color: #4d5d1e; }
+      :root[data-theme='day'] #splash h1 { color: #1d2214; }
+      @media (prefers-reduced-motion: reduce) { #splash .chev, #splash .bar::after { animation: none; opacity: 1; } }
+    </style>
   </head>
   <body>
+    <div id="splash" role="status" aria-label="Kraunama">
+      <svg viewBox="0 0 512 512" aria-hidden="true">
+        <path class="chev" d="M96 150 256 250 416 150" />
+        <path class="chev" d="M96 236 256 336 416 236" />
+        <path class="chev" d="M96 322 256 422 416 322" />
+      </svg>
+      <h1>BŪRYS</h1>
+      <div class="bar"></div>
+      <small>Ruošiama</small>
+    </div>
     <div id="app"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

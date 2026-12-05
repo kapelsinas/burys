@@ -16,9 +16,22 @@ window.addEventListener('appinstalled', () => {
   window.dispatchEvent(new Event('burys-install'));
 });
 
+// Užsklanda: rodoma bent trumpai, kad nemirgėtų, tada išnyksta
+const t0 = performance.now();
+function hideSplash() {
+  const el = document.getElementById('splash');
+  if (!el) return;
+  const wait = Math.max(0, 900 - (performance.now() - t0));
+  setTimeout(() => {
+    el.classList.add('hide');
+    setTimeout(() => el.remove(), 400);
+  }, wait);
+}
+
 async function boot() {
   await load();
   render(<App />, document.getElementById('app'));
+  requestAnimationFrame(hideSplash);
   startAutoSync();
   if ('serviceWorker' in navigator && import.meta.env.PROD) {
     const { registerSW } = await import('virtual:pwa-register');

@@ -25,6 +25,9 @@ import { Settings } from './views/Settings.jsx';
 function applyTheme(theme) {
   const t = theme || 'dark';
   document.documentElement.dataset.theme = t;
+  try {
+    localStorage.setItem('burys:theme', t);
+  } catch {}
   const color = t === 'day' ? '#f3f2ea' : t === 'night' ? '#000000' : '#11140f';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
 }

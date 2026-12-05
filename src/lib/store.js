@@ -15,6 +15,7 @@ const initial = {
   remoteU: {}, // sekcijų laikai, kokie yra internete
   sentU: {}, // sekcijų laikai, išsiųsti BV kodu
   assetsUp: {}, // žemėlapių paveikslėliai, jau įkelti į GitHub
+  login: null, // { code, wrap, up, off } – prisijungimas būrio kodu ir slaptažodžiu (tik BV)
   syncState: 'idle', // idle | syncing | ok | offline | error
   syncError: '',
   settings: { night: false },

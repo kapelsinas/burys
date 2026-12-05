@@ -20,6 +20,11 @@ Būrio valdymo programėlė (PWA) pratyboms: misija, rolės, sudėtis, ryšiai, 
 
 Sukūrus būrį atsidaro vedlys: būrio pavadinimas ir skyrių skaičius → BVP, ryšininkas, paramedikas → skyrių sąrašai (pirmas – SKV, kiti du – grandžių vadai, rolę galima nurodyti po kablelio) → užduoties tipas → bendras kvietimo QR.
 
+## Keli įrenginiai ir prisijungimas
+
+- **Kitas įrenginys:** Nustatymai → „Rodyti mano prisijungimo QR“ – nuskenavus kitame telefone ar planšetėje būsi tas pats karys (BV – ir su skelbimo teise).
+- **Prisijungimas kodu:** BV Nustatymuose įjungia slaptažodį – gaunamas būrio kodas (pvz. ZZS-ZD3). Bet kuriame įrenginyje: „Prisijungti kodu ir slaptažodžiu“ → pasirenki save. Repo guli tik slaptažodžiu (PBKDF2, 600 000 kartų) užšifruotas būrio raktas faile `l/<KODAS>.json` (`data` šakoje). Pakeitus būrio raktą prisijungimas kodu išjungiamas, kol BV nustatys slaptažodį iš naujo.
+
 ## Slaptažodžiai
 
 Kiekvienas slaptažodis galioja nuo savo pradžios iki kito pradžios (pvz. vienas iki vidurnakčio, kitas po). Prie slaptažodžio galima pridėti vaizdinį – nuotraukas, kaip rodomas klausimas ir atsakymas.

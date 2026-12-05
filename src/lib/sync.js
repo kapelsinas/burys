@@ -1,5 +1,5 @@
 import { getState, setState } from './store.js';
-import { sealJSON, openJSON, b64uEncode, b64uDecode } from './crypto.js';
+import { unwrapKeyWithPass, sealJSON, openJSON, b64uEncode, b64uDecode } from './crypto.js';
 import { mergePackages, sectionsNewerThan } from './pkg.js';
 import { strToU8, strFromU8 } from 'fflate';
 import { fetchMissingAssets, publishAssets, importAssetText } from './assets.js';
@@ -23,6 +23,8 @@ export function appBaseUrl() {
 }
 
 // ---------- kvietimai ----------
+export const inviteHash = (inv) => '#j=' + b64uEncode(strToU8(JSON.stringify(inv)));
+
 export function inviteLink({ memberId, withToken }) {
   const s = getState();
   const payload = { p: s.pkg.id, k: s.key, m: memberId || undefined, u: s.updateUrl || undefined };
@@ -167,7 +169,10 @@ export async function publish() {
       } else if (res.status !== 404) {
         throw new Error('GitHub klaida ' + res.status);
       }
-      if (attempt === 0) await publishAssets(gh, { owner, repo, branch }, utf8ToB64);
+      if (attempt === 0) {
+        await publishAssets(gh, { owner, repo, branch }, utf8ToB64);
+        await publishLogin({ owner, repo, branch });
+      }
       const sealed = await sealJSON({ kind: 'pkg', pkg: getState().pkg }, s.key);
       const put = await gh(`/repos/${owner}/${repo}/contents/${path}`, {
         method: 'PUT',
@@ -292,4 +297,46 @@ export function startAutoSync() {
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && tick());
   setInterval(tick, 5 * 60 * 1000);
   setTimeout(tick, 800);
+}
+
+// ---- Prisijungimas kodu: užšifruotas raktas faile l/<KODAS>.json ----
+export const loginPath = (code) => `l/${String(code).toUpperCase().replace(/[^A-Z0-9-]/g, '')}.json`;
+
+export function loginRawUrl(code, owner, repo, branch = 'data') {
+  if (!owner || !repo) return '';
+  return `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${loginPath(code)}`;
+}
+
+async function publishLogin({ owner, repo, branch }) {
+  const s = getState();
+  const L = s.login;
+  if (!L || L.up || !L.code) return;
+  const path = loginPath(L.code);
+  const cur = await gh(`/repos/${owner}/${repo}/contents/${path}?ref=${branch}`);
+  const sha = cur.ok ? (await cur.json()).sha : undefined;
+  const body = L.off ? { v: 1, off: true } : { ...L.wrap, u: s.updateUrl || rawUrl({ owner, repo, branch }, s.pkg.id) };
+  const put = await gh(`/repos/${owner}/${repo}/contents/${path}`, {
+    method: 'PUT',
+    body: JSON.stringify({ message: 'BŪRYS: prisijungimas', content: utf8ToB64(JSON.stringify(body)), branch, ...(sha ? { sha } : {}) })
+  });
+  if (!put.ok) throw new Error(`Nepavyko paskelbti prisijungimo (${put.status})`);
+  setState({ login: { ...L, up: true } });
+}
+
+// Grąžina kvietimą { p, k, u } pagal kodą ir slaptažodį
+export async function loginWithCode(code, pass, owner, repo) {
+  const url = loginRawUrl(code, owner, repo);
+  if (!url) throw new Error('Nežinomas repo – nurodyk savininką/repo');
+  let res;
+  try {
+    res = await fetch(`${url}?t=${Date.now()}`, { cache: 'no-store' });
+  } catch {
+    throw new Error('Nėra interneto');
+  }
+  if (res.status === 404) throw new Error('Tokio būrio kodo nėra');
+  if (!res.ok) throw new Error('Klaida ' + res.status);
+  const w = await res.json();
+  if (w.off) throw new Error('Prisijungimas kodu šiam būriui išjungtas');
+  const k = await unwrapKeyWithPass(w, pass);
+  return { p: w.p, k, u: w.u };
 }

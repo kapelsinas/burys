@@ -90,3 +90,41 @@ export async function openBytes(sealed, keyB64u) {
   const header = JSON.parse(strFromU8(plain.subarray(4, 4 + hl)));
   return { header, bytes: plain.slice(4 + hl) };
 }
+
+// ---- Prisijungimas būrio kodu ir slaptažodžiu ----
+// Būrio raktas užšifruojamas raktu, gautu iš slaptažodžio (PBKDF2-SHA256, 600 000 kartų).
+// Viešame repo guli tik šis užšifruotas raktas; be slaptažodžio jis nenaudingas.
+const PBKDF2_IT = 600000;
+const enc = new TextEncoder();
+const normPass = (p) => String(p || '').normalize('NFC').trim();
+
+async function passKey(pass, salt, it) {
+  const base = await crypto.subtle.importKey('raw', enc.encode(normPass(pass)), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: it }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+
+export async function wrapKeyWithPass(keyB64u, pass, pkgId) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const k = await passKey(pass, salt, PBKDF2_IT);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(pkgId) }, k, b64uDecode(keyB64u));
+  return { v: 1, p: pkgId, it: PBKDF2_IT, salt: b64uEncode(salt), iv: b64uEncode(iv), ct: b64uEncode(new Uint8Array(ct)) };
+}
+
+export async function unwrapKeyWithPass(w, pass) {
+  const k = await passKey(pass, b64uDecode(w.salt), w.it || PBKDF2_IT);
+  try {
+    const raw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64uDecode(w.iv), additionalData: enc.encode(w.p) }, k, b64uDecode(w.ct));
+    return b64uEncode(new Uint8Array(raw));
+  } catch {
+    throw new Error('Neteisingas slaptažodis');
+  }
+}
+
+// Žmogui patogus kodas: be panašių simbolių (0/O, 1/I/L)
+export function loginCode() {
+  const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const r = crypto.getRandomValues(new Uint8Array(6));
+  const c = Array.from(r, (x) => A[x % A.length]).join('');
+  return c.slice(0, 3) + '-' + c.slice(3);
+}

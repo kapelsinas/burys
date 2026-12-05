@@ -4,8 +4,104 @@ import { TopBar } from '../app.jsx';
 import { Card, Field, Seg, Icon, toast } from '../components/ui.jsx';
 import { meOf, editSection } from '../lib/hooks.js';
 import { members, roleLabel } from '../lib/pkg.js';
-import { newKey } from '../lib/crypto.js';
+import { newKey, wrapKeyWithPass, loginCode } from '../lib/crypto.js';
+import { QR } from '../components/ui.jsx';
+import { inviteLink, shareText, copyText } from '../lib/sync.js';
 import { InstallSteps, isStandalone } from '../components/Install.jsx';
+
+function OtherDevice({ s, me, isBV }) {
+  const [show, setShow] = useState(false);
+  const code = s.pkg.sections.meta.data.loginCode;
+  const link = inviteLink({ memberId: s.meId, withToken: isBV });
+  return (
+    <Card title="Kitas įrenginys">
+      <div class="stack">
+        <small>Kitame telefone ar planšetėje būsi tas pats {me?.name}. Kiekvienas įrenginys savo užrašus (juodraščius, rinkinius) laiko atskirai.</small>
+        {!show ? (
+          <button onClick={() => setShow(true)}>
+            <Icon name="qr" /> Rodyti mano prisijungimo QR
+          </button>
+        ) : (
+          <>
+            <QR text={link} />
+            <div class="btn-row">
+              <button class="btn-sm" onClick={async () => (await shareText(link, 'BŪRYS prisijungimas')) === 'copied' && toast('Nukopijuota')}>
+                <Icon name="share" size={14} /> Siųsti sau
+              </button>
+              <button class="btn-sm" onClick={async () => (await copyText(link), toast('Nukopijuota'))}>
+                <Icon name="copy" size={14} /> Kopijuoti
+              </button>
+            </div>
+            <small>QR yra tavo asmeninis raktas{isBV && s.gh.token ? ' su skelbimo teise' : ''} – nerodyk kitiems.</small>
+          </>
+        )}
+        {code && (
+          <div class="banner">
+            Be šio telefono: kitame įrenginyje „Prisijungti kodu“ – būrio kodas <b class="mono">{code}</b> ir slaptažodis (jį žino BV).
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+function CodeLogin({ s }) {
+  const meta = s.pkg.sections.meta.data;
+  const [p1, setP1] = useState('');
+  const [p2, setP2] = useState('');
+  const [busy, setBusy] = useState(false);
+  const L = s.login;
+  const on = L && !L.off && meta.loginCode;
+  const save = async () => {
+    if (p1.length < 8) return toast('Slaptažodis – bent 8 simboliai (geriau frazė)');
+    if (p1 !== p2) return toast('Slaptažodžiai nesutampa');
+    setBusy(true);
+    try {
+      const code = meta.loginCode || loginCode();
+      const wrap = await wrapKeyWithPass(getState().key, p1, s.pkg.id);
+      if (!meta.loginCode) editSection('meta', (d) => ({ ...d, loginCode: code }));
+      setState({ login: { code, wrap, up: false } });
+      setP1('');
+      setP2('');
+      toast('Nustatyta – paskelbk, kad veiktų');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card title="Prisijungimas kodu">
+      <div class="stack">
+        <small>Kariai galės prisijungti bet kuriame įrenginyje įvedę būrio kodą ir slaptažodį – be kvietimo nuorodos.</small>
+        {on && (
+          <div class="row between">
+            <div>
+              <div class="kicker">Būrio kodas</div>
+              <div class="big mono">{meta.loginCode}</div>
+            </div>
+            <span class={`chip ${L.up ? 'ok' : 'warn'}`}>{L.up ? 'Paskelbta' : 'Laukia paskelbimo'}</span>
+          </div>
+        )}
+        <Field label={on ? 'Naujas slaptažodis' : 'Slaptažodis'} type="password" value={p1} onInput={setP1} placeholder="pvz. trys žodžiai frazė" />
+        <Field label="Pakartok" type="password" value={p2} onInput={setP2} />
+        <button class="btn-primary" disabled={busy} onClick={save}>
+          {busy ? 'Šifruojama…' : on ? 'Pakeisti slaptažodį' : 'Įjungti'}
+        </button>
+        {on && (
+          <button
+            class="btn-sm btn-ghost"
+            onClick={() => {
+              if (!confirm('Išjungti prisijungimą kodu?')) return;
+              setState({ login: { code: meta.loginCode, off: true, up: false } });
+            }}
+          >
+            Išjungti
+          </button>
+        )}
+        <small>Kas žino kodą ir slaptažodį – mato būrio duomenis. Rinkis ilgą frazę, sakyk ją žodžiu.</small>
+      </div>
+    </Card>
+  );
+}
 
 export function Settings() {
   const s = useStore();
@@ -50,6 +146,10 @@ export function Settings() {
           </Card>
         )}
 
+        <OtherDevice s={s} me={me} isBV={isBV} />
+
+        {isBV && <CodeLogin s={s} />}
+
         <Card title="Šis telefonas">
           <dl class="kv">
             <dt>Aš esu</dt>
@@ -83,7 +183,7 @@ export function Settings() {
               class="btn-danger btn-sm"
               onClick={() => {
                 if (!confirm('Sukurti naują raktą? Seni kvietimai nustos veikti.')) return;
-                setState({ key: newKey(), remoteU: {}, sentU: {}, assetsUp: {} });
+                setState({ key: newKey(), remoteU: {}, sentU: {}, assetsUp: {}, login: s.login ? { code: s.login.code, off: true, up: false } : null });
                 toast('Naujas raktas sukurtas – išsiųsk naujus kvietimus ir paskelbk');
               }}
             >

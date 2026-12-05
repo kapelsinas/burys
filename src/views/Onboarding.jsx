@@ -2,12 +2,47 @@ import { useEffect, useState } from 'preact/hooks';
 import { getState, setState } from '../lib/store.js';
 import { newKey } from '../lib/crypto.js';
 import { newPackage, members, roleLabel, unitById } from '../lib/pkg.js';
-import { detectGithub, rawUrl, parseInvite, fetchUpdate, importSealed } from '../lib/sync.js';
+import { detectGithub, rawUrl, parseInvite, fetchUpdate, importSealed, loginWithCode, inviteHash } from '../lib/sync.js';
 import { Field, Icon, Scanner, toast } from '../components/ui.jsx';
 import { InstallHint } from '../components/Install.jsx';
 
 function Logo() {
   return <img class="logo" src="icons/icon-192.png" alt="" />;
+}
+
+function CodeLogin({ onBack }) {
+  const g = detectGithub();
+  const [code, setCode] = useState('');
+  const [pass, setPass] = useState('');
+  const [repo, setRepo] = useState(g.owner ? `${g.owner}/${g.repo}` : '');
+  const [busy, setBusy] = useState(false);
+  const go = async () => {
+    const [owner, r] = repo.split('/').map((x) => x.trim());
+    setBusy(true);
+    try {
+      const inv = await loginWithCode(code.trim(), pass, owner, r);
+      location.hash = inviteHash(inv);
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div class="card stack">
+      <h2>Prisijungti kodu</h2>
+      <Field label="Būrio kodas" value={code} onInput={(v) => setCode(v.toUpperCase())} placeholder="K7X-Q2M" mono autoCapitalize="characters" autoComplete="off" />
+      <Field label="Slaptažodis" type="password" value={pass} onInput={setPass} autoComplete="current-password" />
+      {!g.owner && <Field label="Repozitorija (savininkas/pavadinimas)" value={repo} onInput={setRepo} placeholder="kapelsinas/burys" mono />}
+      <small>Kodą ir slaptažodį sako būrio vadas. Prisijungęs pasirinksi save iš sąrašo.</small>
+      <div class="btn-row">
+        <button onClick={onBack}>Atgal</button>
+        <button class="btn-primary" disabled={busy || !code.trim() || !pass} onClick={go}>
+          {busy ? 'Tikrinama…' : 'Prisijungti'}
+        </button>
+      </div>
+    </div>
+  );
 }
 
 export function Welcome() {
@@ -53,6 +88,9 @@ export function Welcome() {
           <button class="btn-block" style="min-height:56px" onClick={() => setMode('join')}>
             Turiu kvietimą
           </button>
+          <button class="btn-block btn-ghost" onClick={() => setMode('code')}>
+            <Icon name="key" /> Prisijungti kodu ir slaptažodžiu
+          </button>
           <small style="margin-top:4px">Kvietimą (nuorodą ar QR) gausi iš būrio vado.</small>
           <div style="margin-top:8px">
             <InstallHint />
@@ -74,6 +112,8 @@ export function Welcome() {
           </div>
         </div>
       )}
+
+      {mode === 'code' && <CodeLogin onBack={() => setMode(null)} />}
 
       {mode === 'join' && (
         <div class="card stack">
