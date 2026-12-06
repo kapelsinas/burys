@@ -216,6 +216,72 @@ const EXAMPLES = {
   }
 };
 
+
+// Papildymas, kad pavyzdžiuose būtų užpildyti VISI įsakymo laukai (antraštė, analizės, aprūpinimas,
+// patvirtinimas) ir konkrečios užduotys kiekvienam skyriui kiekvienoje fazėje.
+const COMMON_FULL = {
+  copyNo: '1 iš 3',
+  weatherExtra: {
+    clouds: fc('Debesuota, mėnulis – priešpilnis, teka 2210', 'Naktį šviesu – judėti šešėlyje, ne prieš mėnulį.'),
+    humidity: fc('75 %, ryte rasa', 'Rūkas žemumose iki 0800 – stebėjimas ribotas.')
+  },
+  civFull: {
+    A: fc('Bažnyčia ir kapinės 1 km į R', 'Nešaudyti į tą pusę, nenaudoti kaip orientyro ugniai.'),
+    S: fc('Tiltas per upelį, elektros linija', 'Nesunaikinti – reikės kuopai; po elektros linija nekelti antenų.'),
+    C: fc('Kaime veikia ambulatorija', 'Civiliai sužeistieji – ten per KV.'),
+    O: fc('Raudonasis Kryžius, seniūnija', 'Nekliudyti, apie juos pranešti KV.'),
+    P: fc('Kaime ~50 gyventojų, dalis palanki priešui', 'Apie mus nepasakoti (EEFI), civilius nukreipti į R.'),
+    E: fc('Sekmadienį – turgus kaime', 'Daugiau žmonių ir transporto keliuose.')
+  },
+  sustainmentFull: {
+    cl2: 'Kiekvienas – pilna ekipuotė, lietpalčiai, atsarginės kojinės; baterijos NVG 2 kompl.',
+    cl3: 'Nėra (būrys pėsčiomis). Transportas – kuopos.',
+    cl4: 'Maišai smėliui – po 20 skyriui, kastuvai – kiekvienam.',
+    civEvac: 'Civilius nukreipti į R kaimo pusę, apie juos pranešti KV.',
+    repair: 'Sugedusi ginkluotė – pas BVP, keičiama iš kuopos rezervo.'
+  },
+  approval: { author: 'Būrio vadas kar. K. Vadas', annexes: 'A – manevro schema; B – sektorių schemos; C – ryšių lentelė', distribution: 'SKV, BVP, PAR, RYŠ; 1 egz. – KV' }
+};
+
+const FULL = {
+  puolimas: {
+    regNo: 'KI-1B-001',
+    hqNote: 'BVG – su 2 sk. K2 (II fazėje), OBJ centre (III fazėje).',
+    situationExtra: {},
+    recon: { a2: 'BV su SKV – maršrutas, LD, K2.', a4: '1 sk. priekyje – smaigalys.', a5: '2 sk. stebi OBJ nuo K2.', a7: 'Po 2 karius į Š ir R – SP.' },
+    tasks: {
+      a1: { s1: 'Treniruoja šturmą grioviu ir valymą poromis. Perėjos komanda – GV A.', s2: 'Treniruoja K2 užėmimą ir ugnies perkėlimą žalia raketa.', s3: 'Treniruoja belaisvių tvarką ir sužeistųjų nešimą iš OBJ.' },
+      a3: { s1: 'Voros priekyje, smaigalys – A grandis.', s2: 'Antras, su KS grandimi.', s3: 'Voros gale, užnugario apsauga.' },
+      a4: { s1: 'Nuo LD – griovio link, iki šturmo pozicijos (100 m nuo OBJ).', s2: 'Nuo LD – į K2 pietine puse, slaptai.', s3: 'Paskui 1 sk. 150 m atstumu.' },
+      a5: { s1: 'Šturmo pozicijoje griovyje, laukia signalo.', s2: 'K2: KS – ribos medžių eilė ir kelias, prislopina OBJ BV signalu.', s3: 'Už griovio vingio, pasiruošęs.' },
+      a6: { s1: 'Šturmuoja OBJ grioviu, valo poromis iš P į Š.', s2: 'Ugnis į OBJ, žalia raketa – perkelia į Š nuo OBJ.', s3: 'Pasiruošęs perimti šturmą arba užimti Š flangą.' },
+      a7: { s1: 'OBJ Š dalis (12–3 val.), kratymas.', s2: 'Persikelia į OBJ, R dalis (3–6 val.), KS – į Š.', s3: 'OBJ P ir V dalis (6–12 val.), belaisviai.' }
+    }
+  },
+  gynyba: {
+    regNo: 'KI-1B-002',
+    recon: { g2: 'BV su SKV – sektoriai ir SP vietos.', g4: 'SP1 (1 sk.) ties keliu, SP2 (2 sk.) lauko pakraštyje.', g5: 'SP stebi, praneša SALUTE.' },
+    tasks: {
+      g1: { s1: 'Treniruoja sektoriaus užėmimą ir SP1 iškėlimą.', s2: 'Treniruoja sektoriaus užėmimą ir SP2 iškėlimą.', s3: 'Treniruoja kontratakos maršrutą į abu sektorius.' },
+      g2: { s1: 'Kairysis sektorius – kelias iš PV. SP1 300 m į V prie kelio.', s2: 'Dešinysis sektorius – laukas iš V. SP2 200 m lauko pakraštyje.', s3: 'Rezervas prie BVG, saugo BVG ir SSV.' },
+      g3: { s1: 'KS – kelio kryptimi (FPL palei kelią), vielos ties keliu.', s2: 'KS – lauko kryptimi, ribos su 1 sk. – vieniša pušis.', s3: 'Rezervo pozicijos, kontratakos maršrutai pažymėti.' },
+      g6: { s1: 'Naikina priešą kelyje, remia 2 sk. per ribą.', s2: 'Naikina priešą lauke, remia 1 sk.', s3: 'BV komanda – sustiprina puolamą sektorių.' },
+      g8: { s1: 'LACE BV, pozicijų atkūrimas.', s2: 'LACE BV, pozicijų atkūrimas.', s3: 'Grįžta į rezervą, perneša šaudmenis.' }
+    }
+  },
+  pasala: {
+    regNo: 'KI-1B-003',
+    recon: { p3: 'BV su SKV ir 2 kariais iš 3 sk. – naikinimo zona.', p5: 'Apsaugos postai Š ir P kelyje.' },
+    tasks: {
+      p2: { s1: 'Voros viduryje.', s2: 'Antras, KS paruoštas.', s3: 'Voros priekyje ir gale – apsauga.' },
+      p4: { s1: 'Paskutiniai: linija palei šlaitą, ribos – du kelmai.', s2: 'Kalvelėje R pusėje, KS sektorius – visas vingis.', s3: 'Pirmi: A grandis – Š postas, B grandis – P postas.' },
+      p6: { s1: 'Ugnis į savo sektorių zonoje.', s2: 'Ugnis per zoną, signalu – perkelia į Š.', s3: 'Neleidžia priešui ateiti iš Š ir P.' },
+      p7: { s1: 'Kratymas poromis: dokumentai, ryšio priemonės.', s2: 'Dengia, ugnis už zonos.', s3: 'Stebi prieigas.' },
+      p8: { s1: 'Atsitraukia pirmi su paimtais daiktais.', s2: 'Antri.', s3: 'Paskutiniai, gavę signalą.' }
+    }
+  }
+};
+
 export const EXAMPLE_TYPES = Object.keys(EXAMPLES);
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -238,9 +304,29 @@ export function exampleMission(type, base, squadIds) {
   m.now = null;
   m.task5 = task5;
   m.task = '';
+  m.dtg = `${String(t0.getDate()).padStart(2, '0')} ${String((t0.getHours() + 20) % 24).padStart(2, '0')}00${['B', 'C'][+(t0.getTimezoneOffset() === -180)]} ${['SAU', 'VAS', 'KOV', 'BAL', 'GEG', 'BIR', 'LIE', 'RGP', 'RGS', 'SPA', 'LAP', 'GRD'][t0.getMonth()]}${String(t0.getFullYear()).slice(2)}`;
+  m.hq = '35U LA 8040 3010';
   m.times = times.map(([label, min, nvk], i) => ({ id: 'ex' + i, label, time: localIso(new Date(t0.getTime() + min * 60000)), nvk: !!nvk }));
   m.intent = { ...base.intent, ...ex.intent };
   m.coord = { ...base.coord, ...ex.coord, actionsOn: base.coord.actionsOn };
-  m.sustainment = { ...base.sustainment, ...ex.sustainment };
+  m.sustainment = { ...base.sustainment, ...COMMON_FULL.sustainmentFull, ...ex.sustainment };
+  // pilnas užpildymas
+  const F = FULL[type] || {};
+  m.copyNo = COMMON_FULL.copyNo;
+  m.regNo = F.regNo || '';
+  m.dtg = m.dtg || '';
+  m.weather = { ...m.weather, ...COMMON_FULL.weatherExtra, ...ex.weather };
+  m.civ = { ...COMMON_FULL.civFull, ...(ex.civ || {}) };
+  m.approval = COMMON_FULL.approval;
+  m.coord.points = 'Ribos – žr. žemėlapį. Fazinės linijos ir LD – pagal schemą A priede.';
+  m.phases = m.phases.map((p) => {
+    const sq = F.tasks?.[p.step] || {};
+    const tasks = { ...p.tasks };
+    squadIds.forEach((id, i) => {
+      const t = sq['s' + (i + 1)];
+      if (t) tasks[id] = t;
+    });
+    return { ...p, tasks, recon: F.recon?.[p.step] || p.recon || '', enemy: p.enemy || ex.phaseEnemy?.[p.step] || '' };
+  });
   return m;
 }

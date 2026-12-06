@@ -193,9 +193,12 @@ export function QR({ text }) {
   );
 }
 
-export function Scanner({ onResult, onClose }) {
+// continuous – neskenuoti vieno karto: onResult kviečiamas kiekvienam kadrui, kol grąžins true
+export function Scanner({ onResult, onClose, continuous = false, title = 'Skenuoti QR', children }) {
   const video = useRef();
   const [err, setErr] = useState('');
+  const cb = useRef(onResult);
+  cb.current = onResult;
   useEffect(() => {
     let stream;
     let stop = false;
@@ -234,12 +237,14 @@ export function Scanner({ onResult, onClose }) {
               if (code) found = code.data;
             }
             if (found) {
-              stop = true;
-              onResult(found);
-              return;
+              const done = cb.current(found);
+              if (!continuous || done) {
+                stop = true;
+                return;
+              }
             }
           }
-          setTimeout(loop, 180);
+          setTimeout(loop, continuous ? 90 : 180);
         };
         loop();
       } catch (e) {
@@ -252,7 +257,7 @@ export function Scanner({ onResult, onClose }) {
     };
   }, []);
   return (
-    <Sheet title="Skenuoti QR" onClose={onClose}>
+    <Sheet title={title} onClose={onClose}>
       {err ? (
         <div class="banner bad">{err}</div>
       ) : (
@@ -261,6 +266,7 @@ export function Scanner({ onResult, onClose }) {
           <div class="frame" />
         </div>
       )}
+      {children}
     </Sheet>
   );
 }

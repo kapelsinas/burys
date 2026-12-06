@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { useStore, setState, wipeAll, getState } from '../lib/store.js';
 import { TopBar } from '../app.jsx';
 import { Card, Field, Seg, Icon, toast } from '../components/ui.jsx';
-import { meOf, editSection } from '../lib/hooks.js';
+import { meOf, realMeOf, viewAs, editSection } from '../lib/hooks.js';
 import { members, roleLabel } from '../lib/pkg.js';
 import { newKey, wrapKeyWithPass, loginCode } from '../lib/crypto.js';
 import { QR } from '../components/ui.jsx';
@@ -159,18 +159,21 @@ export function Settings() {
             <dt>Būrio ID</dt>
             <dd class="mono">{s.pkg.id}</dd>
           </dl>
-          {isBV && (
-            <details style="margin-top:10px">
-              <summary class="muted" style="cursor:pointer">Testavimui: žiūrėti kito nario akimis</summary>
-              <select style="margin-top:8px" value={s.meId} onChange={(e) => setState({ meId: e.currentTarget.value })}>
-                {members(s.pkg).map((m) => (
-                  <option value={m.id}>
-                    {m.name} – {roleLabel(m.role)}
-                  </option>
-                ))}
+          {realMeOf(s)?.role === 'BV' && (
+            <div class="stack tight" style="margin-top:10px">
+              <div class="kicker">Testavimui: žiūrėti kario akimis</div>
+              <select aria-label="Žiūrėti kaip" value={s.viewAs || ''} onChange={(e) => viewAs(e.currentTarget.value)}>
+                <option value="">– aš (BV) –</option>
+                {members(s.pkg)
+                  .filter((m) => m.id !== s.meId)
+                  .map((m) => (
+                    <option value={m.id}>
+                      {m.name} – {roleLabel(m.role)}
+                    </option>
+                  ))}
               </select>
-              <small>Grįžk pasirinkęs save. Redagavimo teisės keičiasi pagal pasirinktą rolę.</small>
-            </details>
+              <small>Programa rodoma taip, kaip ją mato tas karys (jo užduotys, teisės). Grįžti – mygtukas apačioje.</small>
+            </div>
           )}
         </Card>
 

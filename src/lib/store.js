@@ -15,6 +15,7 @@ const initial = {
   remoteU: {}, // sekcijų laikai, kokie yra internete
   sentU: {}, // sekcijų laikai, išsiųsti BV kodu
   assetsUp: {}, // žemėlapių paveikslėliai, jau įkelti į GitHub
+  viewAs: null, // BV testavimui: žiūri kito kario akimis (nario id)
   login: null, // { code, wrap, up, off } – prisijungimas būrio kodu ir slaptažodžiu (tik BV)
   syncState: 'idle', // idle | syncing | ok | offline | error
   syncError: '',
@@ -85,3 +86,8 @@ export function useStore() {
 }
 
 export const flushSave = save;
+
+export function subscribe(fn) {
+  subs.add(fn);
+  return () => subs.delete(fn);
+}

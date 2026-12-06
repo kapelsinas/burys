@@ -8,9 +8,12 @@ import { randomId } from '../lib/crypto.js';
 import { KINDS, LAYERS, kindsOf, kindOf, normKind, pointSvg, lineStyle, areaStyle, arrowHead, lineLength, areaHa } from '../lib/symbols.js';
 import { getAsset, putAsset, delAsset, prepareImage, overlaysOf, sealAsset, fetchMissingAssets, onAssetsChanged } from '../lib/assets.js';
 import { shareFile, copyText } from '../lib/sync.js';
-import { BASES, savedBase, setBaseLayer, normalizeFeature, featureCenter, drawFeatures, drawOverlays, meIcon, useGeo } from '../lib/mapdraw.js';
+import { BASES, savedBase, setBaseLayer, normalizeFeature, featureCenter, drawFeatures, drawOverlays, meIcon, useGeo, declutter } from '../lib/mapdraw.js';
 import { drawGrid, fmtCoord, COORD_FMTS } from '../lib/mapgrid.js';
 import { PacksSheet, drawPacks } from '../components/Packs.jsx';
+import { allMarks, targetsFor, canEditMark, saveMark, deleteMark, srcGroup, SRC_GROUPS } from '../lib/marks.js';
+import { squareId, blockBounds, fillRect, drawBlock } from '../lib/block.js';
+import { tileUrls, estimateMB, cachedCount, downloadTiles, MAX_Z } from '../lib/offline.js';
 
 const GEOM_LABEL = { point: 'Taškas', line: 'Linija', area: 'Zona' };
 const normalize = normalizeFeature;
@@ -58,6 +61,8 @@ function Rel({ from, f }) {
 
 // ---------- pridėjimas / redagavimas ----------
 function FeatureForm({ initial, ctx, onDraw, onClose }) {
+  const s = useStore();
+  const targets = targetsFor(s);
   const [f, setF] = useState(initial);
   const geom = KINDS[f.kind].geom;
   const set = (p) => setF({ ...f, ...p });
@@ -70,13 +75,7 @@ function FeatureForm({ initial, ctx, onDraw, onClose }) {
     const coords = parsed.map((p) => [+p.lat.toFixed(6), +p.lon.toFixed(6)]);
     if (coords.length < need) return toast(`${GEOM_LABEL[geom]} reikia bent ${need} koord.`);
     const item = { id: f.id || randomId(4), name: f.name.trim(), kind: f.kind, type: geom, coords: geom === 'point' ? coords.slice(0, 1) : coords, note: f.note || '', layer: f.layer };
-    editSection('map', (m) => {
-      const list = m.features || [];
-      const i = list.findIndex((x) => x.id === item.id);
-      if (i >= 0) list[i] = item;
-      else list.push(item);
-      return { ...m, features: list };
-    });
+    saveMark(f.src || 'me', item);
     toast(f.id ? 'Išsaugota' : 'Pridėta');
     onClose(item);
   };
@@ -87,6 +86,12 @@ function FeatureForm({ initial, ctx, onDraw, onClose }) {
   return (
     <Sheet title={f.id ? 'Redaguoti' : 'Naujas ženklas'} onClose={() => onClose(null)}>
       <div class="stack">
+        {!f.id && targets.length > 1 && (
+          <div class="field">
+            Kam
+            <Seg value={f.src} onChange={(v) => set({ src: v })} options={targets} />
+          </div>
+        )}
         {!f.id && <Seg value={geom} onChange={changeGeom} options={Object.entries(GEOM_LABEL).map(([value, label]) => ({ value, label }))} />}
         <div class="sym-grid">
           {kindsOf(geom).map(([k, def]) => (
@@ -138,7 +143,9 @@ function FeatureSheet({ f, myPos, editable, onEdit, onClose }) {
           <Sym kind={f.kind} size={30} />
           <div class="grow">
             <div style="font-weight:700">{k.label}</div>
-            <small>{LAYERS[f.layer]}</small>
+            <small>
+              {LAYERS[f.layer]} · {f.src === 'me' ? 'Mano žymė' : f.src === 'bv' ? 'Būrio' : f.srcName}
+            </small>
           </div>
         </div>
         {f.type === 'line' && <div class="chip">Ilgis: {fmtDist(lineLength(f.coords))}</div>}
@@ -165,7 +172,7 @@ function FeatureSheet({ f, myPos, editable, onEdit, onClose }) {
               class="btn-danger"
               onClick={() => {
                 if (!confirm(`Pašalinti „${f.name}“?`)) return;
-                editSection('map', (m) => ({ ...m, features: (m.features || []).filter((x) => x.id !== f.id) }));
+                deleteMark(f.src, f.id);
                 onClose();
               }}
             >
@@ -294,8 +301,83 @@ function OverlayUpload({ ctx, onClose }) {
   );
 }
 
-function LayersSheet({ base, setBase, features, overlays, prefs, editable, onUpload, onClose }) {
+// ---------- operacijos blokas ----------
+function BlockCard({ base, onEdit }) {
   const s = useStore();
+  const sq = s.pkg.sections.map.data.block?.squares || [];
+  const isBV = can('map', s);
+  const [zMax, setZMax] = useState(15);
+  const [have, setHave] = useState(null);
+  const [prog, setProg] = useState(null);
+  const b = BASES[base]?.url ? base : 'topo';
+  const urls = sq.length ? tileUrls(blockBounds(sq), b, 11, zMax) : [];
+  useEffect(() => {
+    let alive = true;
+    cachedCount(urls).then((n) => alive && setHave(n));
+    return () => (alive = false);
+  }, [sq.join(), b, zMax, prog?.end]);
+  if (!sq.length && !isBV) return null;
+  return (
+    <div>
+      <div class="kicker" style="margin-bottom:6px">Operacijos blokas</div>
+      <div class="card tight stack tight">
+        {sq.length ? (
+          <>
+            <div class="row between">
+              <b>{sq.length} kv. km</b>
+              {isBV && (
+                <button class="btn-sm" onClick={onEdit}>
+                  Keisti kvadratus
+                </button>
+              )}
+            </div>
+            <small>
+              Be interneto ({BASES[b].label}, iki {zMax} priart.): {have ?? '…'} / {urls.length} plytelių · ~{estimateMB(urls.length, b)} MB
+            </small>
+            <Seg value={String(zMax)} onChange={(v) => setZMax(+v)} options={['14', '15', String(MAX_Z)].map((v) => ({ value: v, label: `iki ${v}` }))} />
+            {prog && !prog.end ? (
+              <div>
+                <div class="progress">
+                  <div style={{ width: `${(prog.done / urls.length) * 100}%` }} />
+                </div>
+                <small>
+                  {prog.done} / {urls.length}
+                  {prog.fail ? ` · nepavyko ${prog.fail}` : ''}
+                </small>
+              </div>
+            ) : (
+              <button
+                class="btn-primary btn-sm"
+                disabled={urls.length > 4000 || have === urls.length}
+                onClick={async () => {
+                  if (!navigator.onLine) return toast('Reikia interneto');
+                  setProg({ done: 0, fail: 0 });
+                  const r = await downloadTiles(urls, (done, fail) => setProg({ done, fail }));
+                  setProg({ ...r, end: true });
+                  toast(r.fail ? `Parsisiųsta, nepavyko: ${r.fail}` : 'Blokas parsisiųstas – veiks be interneto');
+                }}
+              >
+                <Icon name="download" size={14} /> {have === urls.length ? 'Parsisiųsta' : 'Parsisiųsti be interneto'}
+              </button>
+            )}
+            <small>Kiekvienas telefonas parsisiunčia pats. Siunčiama lėtai – nemokamų žemėlapių taisyklės.</small>
+          </>
+        ) : (
+          <>
+            <small>Pažymėk tik reikalingus 1 km kvadratus – visi matys bloką ir galės jį parsisiųsti naudoti be interneto.</small>
+            <button class="btn-sm btn-primary" onClick={onEdit}>
+              Žymėti kvadratus
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function LayersSheet({ base, setBase, features, overlays, prefs, editable, onUpload, onBlockEdit, onClose }) {
+  const s = useStore();
+  const srcOff = s.settings.mapSrcOff || [];
   const off = s.settings.mapLayersOff || [];
   const toggleLayer = (k) => setState({ settings: { ...s.settings, mapLayersOff: off.includes(k) ? off.filter((x) => x !== k) : [...off, k] } });
   const setOv = (id, patch) => setState({ settings: { ...s.settings, overlays: { ...(s.settings.overlays || {}), [id]: { on: true, op: 0.85, ...(s.settings.overlays?.[id] || {}), ...patch } } } });
@@ -381,6 +463,21 @@ function LayersSheet({ base, setBase, features, overlays, prefs, editable, onUpl
         </div>
 
         <div>
+          <div class="kicker" style="margin-bottom:6px">Kieno žymės</div>
+          <div class="list">
+            {Object.entries(SRC_GROUPS).map(([k, label]) => (
+              <label class="row" style="padding:10px 14px">
+                <input type="checkbox" checked={!srcOff.includes(k)} onChange={() => setState({ settings: { ...s.settings, mapSrcOff: srcOff.includes(k) ? srcOff.filter((x) => x !== k) : [...srcOff, k] } })} />
+                <span class="grow">{label}</span>
+                <small>{features.filter((f) => srcGroup(f.src) === k).length}</small>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        <BlockCard base={base} onEdit={onBlockEdit} />
+
+        <div>
           <div class="kicker" style="margin-bottom:6px">Ženklų sluoksniai</div>
           <div class="list">
             {Object.entries(LAYERS).map(([k, label]) => {
@@ -404,11 +501,13 @@ function LayersSheet({ base, setBase, features, overlays, prefs, editable, onUpl
 export function MapView() {
   const s = useStore();
   const editable = can('map', s);
-  const features = (s.pkg.sections.map.data.features || []).map(normalize);
+  const features = allMarks(s);
+  const srcOff = s.settings.mapSrcOff || [];
+  const block = s.pkg.sections.map.data.block?.squares || [];
   const overlays = overlaysOf(s.pkg);
   const off = s.settings.mapLayersOff || [];
   const prefs = s.settings.overlays || {};
-  const visible = features.filter((f) => !off.includes(f.layer));
+  const visible = features.filter((f) => !off.includes(f.layer) && !srcOff.includes(srcGroup(f.src)));
 
   const el = useRef();
   const mapRef = useRef();
@@ -419,6 +518,10 @@ export function MapView() {
   const meRef = useRef();
   const gridRef = useRef();
   const packRef = useRef();
+  const blockRef = useRef();
+  const [blockEdit, setBlockEdit] = useState(null); // pasirinkti kvadratai redaguojant
+  const blockState = useRef(null);
+  blockState.current = blockEdit;
   const [base, setBase] = useState(savedBase);
   const [gps, setGps] = useState(false);
   const { pos, err } = useGeo(gps);
@@ -442,13 +545,16 @@ export function MapView() {
     L.control.attribution({ prefix: '<a href="https://leafletjs.com">Leaflet</a>' }).addTo(map);
     mapRef.current = map;
     ovRef.current = L.layerGroup().addTo(map);
+    blockRef.current = L.layerGroup().addTo(map);
     gridRef.current = L.layerGroup().addTo(map);
     featRef.current = L.layerGroup().addTo(map);
     packRef.current = L.layerGroup().addTo(map);
     drawRef.current = L.layerGroup().addTo(map);
     const pts = (features.length ? features.flatMap((f) => f.coords) : overlays.flatMap((o) => o.bounds)).map((c) => ({ lat: c[0], lon: c[1] }));
     const bb = bboxOf(pts);
-    if (bb) map.fitBounds(bb, { padding: [40, 40], maxZoom: 15 });
+    const blb = block.length && blockBounds(block);
+    if (blb) map.fitBounds(blb, { padding: [20, 20], maxZoom: 16 });
+    else if (bb) map.fitBounds(bb, { padding: [40, 40], maxZoom: 15 });
     else map.setView([54.9, 23.9], 7);
     const upd = () => {
       setCtr({ ...map.getCenter(), z: map.getZoom() });
@@ -457,7 +563,15 @@ export function MapView() {
       else gridRef.current.clearLayers();
     };
     map.on('moveend', upd);
+    map.on('zoomend moveend', () => requestAnimationFrame(() => el.current && declutter(el.current)));
     map.on('click', (e) => {
+      const be = blockState.current;
+      if (be) {
+        if (map.getZoom() < 11) return toast('Priartink – kvadratai 1 km');
+        const id = squareId(e.latlng.lat, e.latlng.lng);
+        setBlockEdit(be.includes(id) ? be.filter((x) => x !== id) : [...be, id]);
+        return;
+      }
       const d = drawState.current;
       if (!d) return;
       const geom = KINDS[d.form.kind].geom;
@@ -487,6 +601,7 @@ export function MapView() {
       L.DomEvent.stopPropagation(e);
       setSel(f);
     });
+    requestAnimationFrame(() => el.current && declutter(el.current));
   }, [JSON.stringify(visible)]);
 
   // piešimo peržiūra
@@ -501,6 +616,9 @@ export function MapView() {
     }
     draw.pts.forEach((p, i) => L.circleMarker(p, { radius: 7, color: '#fff', weight: 2, fillColor: '#ff1744', fillOpacity: 1 }).bindTooltip(String(i + 1), { permanent: true, direction: 'top', className: 'feat-label' }).addTo(g));
   }, [draw]);
+
+  // operacijos blokas
+  useEffect(() => drawBlock(blockRef.current, blockEdit || block, { editing: !!blockEdit }), [JSON.stringify(blockEdit || block), !!blockEdit]);
 
   // MGRS tinklelis ir mano rinkiniai
   useEffect(() => {
@@ -531,8 +649,8 @@ export function MapView() {
       ? { lat: ctr.lat, lon: ctr.lng }
       : { lat: known.reduce((a, c) => a + c[0], 0) / known.length, lon: known.reduce((a, c) => a + c[1], 0) / known.length };
   const ref = pos || ctx;
-  const newForm = () => ({ id: null, name: '', kind: 'OBJ', layer: KINDS.OBJ.layer, coordText: toMGRS(ctr.lat, ctr.lng), note: '' });
-  const editForm = (f) => ({ id: f.id, name: f.name, kind: f.kind, layer: f.layer, coordText: coordsToText(f.coords), note: f.note || '' });
+  const newForm = () => ({ id: null, src: targetsFor(s)[0].value, name: '', kind: 'OBJ', layer: KINDS.OBJ.layer, coordText: toMGRS(ctr.lat, ctr.lng), note: '' });
+  const editForm = (f) => ({ id: f.id, src: f.src, name: f.name, kind: f.kind, layer: f.layer, coordText: coordsToText(f.coords), note: f.note || '' });
   const drawGeom = draw ? KINDS[draw.form.kind].geom : null;
   const finishDraw = () => {
     const text = coordsToText(draw.pts);
@@ -560,7 +678,7 @@ export function MapView() {
           {pos && !draw ? `Mano vieta · ±${Math.round(pos.acc)} m` : draw ? `Žymima: ${KINDS[draw.form.kind].label}` : err || 'Kryžiukas'} · {COORD_FMTS[s.settings.coordFmt || 'mgrs']}
         </small>
       </button>
-      {!draw && (
+      {!draw && !blockEdit && (
         <div class="map-tools">
           <button class={gps ? 'btn-primary' : ''} aria-label="GPS" onClick={() => (gps && pos ? mapRef.current.setView([pos.lat, pos.lon], Math.max(mapRef.current.getZoom(), 15)) : setGps(!gps))}>
             <Icon name="gps" />
@@ -574,11 +692,38 @@ export function MapView() {
           <button aria-label="Mano rinkiniai" onClick={() => setSheet('packs')}>
             <Icon name="pin" />
           </button>
-          {editable && (
-            <button aria-label="Pridėti" onClick={() => setForm(newForm())}>
-              <Icon name="plus" />
+          <button aria-label="Pridėti" onClick={() => setForm(newForm())}>
+            <Icon name="plus" />
+          </button>
+        </div>
+      )}
+      {blockEdit && (
+        <div class="draw-bar">
+          <div class="row between" style="margin-bottom:8px">
+            <b>Blokas: {blockEdit.length} kv. km</b>
+            <small>Bakstelk kvadratą</small>
+          </div>
+          <div class="btn-row">
+            <button class="btn-sm" disabled={blockEdit.length < 2} onClick={() => setBlockEdit(fillRect(blockEdit))}>
+              Užpildyti stačiakampį
             </button>
-          )}
+            <button class="btn-sm" onClick={() => setBlockEdit([])}>
+              Išvalyti
+            </button>
+            <button class="btn-sm" onClick={() => setBlockEdit(null)}>
+              Atšaukti
+            </button>
+            <button
+              class="btn-sm btn-primary"
+              onClick={() => {
+                editSection('map', (m) => ({ ...m, block: { squares: [...blockEdit].sort() } }));
+                setBlockEdit(null);
+                toast(blockEdit.length ? 'Blokas išsaugotas' : 'Blokas pašalintas');
+              }}
+            >
+              Išsaugoti
+            </button>
+          </div>
         </div>
       )}
       {draw && (
@@ -606,7 +751,7 @@ export function MapView() {
         </div>
       )}
 
-      {sel && !form && <FeatureSheet f={sel} myPos={pos} editable={editable} onEdit={() => (setForm(editForm(sel)), setSel(null))} onClose={() => setSel(null)} />}
+      {sel && !form && <FeatureSheet f={sel} myPos={pos} editable={canEditMark(s, sel)} onEdit={() => (setForm(editForm(sel)), setSel(null))} onClose={() => setSel(null)} />}
       {form && (
         <FeatureForm
           initial={form}
@@ -627,7 +772,7 @@ export function MapView() {
         />
       )}
       {sheet === 'packs' && <PacksSheet ctx={ctx} onGoto={(p) => mapRef.current.setView([p.lat, p.lon], Math.max(mapRef.current.getZoom(), 15))} onClose={() => setSheet(null)} />}
-      {sheet === 'layers' && <LayersSheet base={base} setBase={setBase} features={features} overlays={overlays} prefs={prefs} editable={editable} onUpload={() => setSheet('upload')} onClose={() => setSheet(null)} />}
+      {sheet === 'layers' && <LayersSheet base={base} setBase={setBase} features={features} overlays={overlays} prefs={prefs} editable={editable} onUpload={() => setSheet('upload')} onBlockEdit={() => (setSheet(null), setBlockEdit([...block]), mapRef.current.getZoom() < 12 && mapRef.current.setZoom(13))} onClose={() => setSheet(null)} />}
       {sheet === 'upload' && (
         <OverlayUpload
           ctx={ctx}

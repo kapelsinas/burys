@@ -172,7 +172,7 @@ export function JoinView({ invite, onDone }) {
     const r = await fetchUpdate();
     if (r.ok && getState().pkg) setPhase('ready');
     else {
-      setErr(r.reason === 'offline' ? 'Nėra interneto.' : r.reason || '');
+      setErr(r.reason === 'offline' ? 'Nėra interneto.' : r.reason === 'unpublished' ? 'BV dar nepaskelbė būrio internete.' : r.reason || '');
       setPhase('need-file');
     }
   };

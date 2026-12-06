@@ -208,9 +208,9 @@ input[type='checkbox'] { width: 22px; height: 22px; min-height: 0; accent-color:
 
 .toast {
   position: fixed; left: 50%; transform: translateX(-50%);
-  bottom: calc(var(--tab-h) + var(--safe-b) + 14px); z-index: 60;
-  background: var(--text); color: var(--bg); font-weight: 700;
-  padding: 10px 16px; border-radius: 10px; max-width: 92vw; text-align: center;
+  top: calc(env(safe-area-inset-top, 0px) + 12px); z-index: 90;
+  background: var(--text); color: var(--bg); font-weight: 700; font-size: 15px;
+  padding: 10px 16px; border-radius: 10px; max-width: 92vw; text-align: center; pointer-events: none;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
@@ -375,3 +375,14 @@ button.map-info { display: block; text-align: left; font: inherit; color: var(--
 .pack-pin { width: 14px; height: 14px; background: #ffd400; border: 2px solid #000; transform: rotate(45deg); }
 .pack-label { background: rgba(60, 50, 0, 0.8); }
 :root[data-theme='night'] .pack-pin { filter: grayscale(1) brightness(0.6) sepia(1) hue-rotate(-50deg) saturate(6); }
+.feat-label.mine { border: 1px dashed #ffd400; }
+.feat-label.squad { border-left: 3px solid #4fc3f7; }
+
+/* Žiūrėti kaip (BV testavimas) */
+.viewas-bar { position: fixed; left: 8px; right: 8px; bottom: calc(env(safe-area-inset-bottom, 0px) + 74px); z-index: 40; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: #5a3d00; color: #ffe08a; border: 1px solid #ffb300; font-size: 14px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4); }
+:root[data-theme='night'] .viewas-bar { background: #300; color: #f33; border-color: #f33; }
+.nato { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.nato-i { display: grid; grid-template-columns: 26px 1fr; column-gap: 8px; align-items: baseline; background: var(--surface2); border-radius: 8px; padding: 6px 8px; }
+.nato-i b { font-size: 18px; color: var(--accent); grid-row: span 2; }
+.nato-i span { font-weight: 800; letter-spacing: 0.04em; }
+.nato-i small { color: var(--muted); }

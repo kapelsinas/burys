@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useStore } from './lib/store.js';
-import { useRoute, meOf } from './lib/hooks.js';
+import { useRoute, meOf, viewAs } from './lib/hooks.js';
+import { roleLabel } from './lib/pkg.js';
 import { Icon, ToastHost } from './components/ui.jsx';
 import { parseInvite, fetchUpdate } from './lib/sync.js';
 import { Welcome, JoinView } from './views/Onboarding.jsx';
@@ -9,6 +10,7 @@ import { MissionView, MissionEdit } from './views/Mission.jsx';
 import { Eiga } from './views/Eiga.jsx';
 import { Glossary } from './views/Glossary.jsx';
 import { Setup } from './views/Setup.jsx';
+import { Nearby } from './views/Nearby.jsx';
 import { TermHost } from './components/Terms.jsx';
 import { MapView } from './views/Map.jsx';
 import { Reports } from './views/Reports.jsx';
@@ -63,6 +65,7 @@ export function SyncChip() {
     ok: ['dot ok', 'Atnaujinta'],
     offline: ['dot warn', 'Be ryšio'],
     error: ['dot bad', 'Klaida'],
+    unpublished: ['dot', 'Dar neskelbta'],
     idle: ['dot', s.updateUrl ? 'Laukia' : 'Tik lokaliai']
   };
   const [cls, txt] = map[s.syncState] || map.idle;
@@ -90,6 +93,22 @@ export function TopBar({ title, sub, back, right }) {
       </div>
       {right}
     </header>
+  );
+}
+
+function ViewAsBar() {
+  const s = useStore();
+  const me = meOf(s);
+  if (!s.viewAs || !me || me.id === s.meId) return null;
+  return (
+    <div class="viewas-bar">
+      <span class="grow">
+        Žiūri kaip: <b>{me.name}</b> · {roleLabel(me.role)}
+      </span>
+      <button class="btn-sm" onClick={() => viewAs(null)}>
+        Grįžti į BV
+      </button>
+    </div>
   );
 }
 
@@ -141,6 +160,9 @@ export function App() {
   switch (seg1 || '') {
     case '':
       view = <Home me={me} />;
+      break;
+    case 'salia':
+      view = <Nearby />;
       break;
     case 'pradzia':
       view = <Setup />;
@@ -194,6 +216,7 @@ export function App() {
   return (
     <>
       {view}
+      <ViewAsBar />
       <TabBar route={route} />
       <TermHost />
       <ToastHost />

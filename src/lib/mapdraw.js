@@ -19,11 +19,34 @@ export function savedBase() {
   }
 }
 
+// Plytelių sluoksnis, kuris pirma žiūri į parsisiųsto bloko talpyklą (veikia ir be interneto)
+const CachedTileLayer = L.TileLayer.extend({
+  createTile(coords, done) {
+    const tile = document.createElement('img');
+    L.DomEvent.on(tile, 'load', L.Util.bind(this._tileOnLoad, this, done, tile));
+    L.DomEvent.on(tile, 'error', L.Util.bind(this._tileOnError, this, done, tile));
+    tile.crossOrigin = '';
+    tile.alt = '';
+    tile.setAttribute('role', 'presentation');
+    const url = this.getTileUrl(coords);
+    import('./offline.js')
+      .then((m) => m.cachedTile(url))
+      .then((b) => {
+        if (b) {
+          const u = URL.createObjectURL(b);
+          tile.addEventListener('load', () => setTimeout(() => URL.revokeObjectURL(u), 1000), { once: true });
+          tile.src = u;
+        } else tile.src = url;
+      });
+    return tile;
+  }
+});
+
 export function setBaseLayer(map, prev, base) {
   if (prev) map.removeLayer(prev);
   const b = BASES[base];
   if (!b?.url) return null;
-  const layer = L.tileLayer(b.url, { ...b.opts, crossOrigin: true }).addTo(map);
+  const layer = new CachedTileLayer(b.url, { ...b.opts, crossOrigin: true }).addTo(map);
   layer.bringToBack();
   return layer;
 }
@@ -39,6 +62,24 @@ export const featureCenter = (f) => {
   return { lat: f.coords.reduce((a, c) => a + c[0], 0) / n, lon: f.coords.reduce((a, c) => a + c[1], 0) / n };
 };
 
+const lblCls = (f) => 'feat-label prio-' + (f.type === 'point' ? 0 : f.type === 'line' ? 1 : 2) + (f.src === 'me' ? ' mine' : f.src?.startsWith('sq:') ? ' squad' : '');
+
+// Persidengiančios etiketės slepiamos: pirma taškai, tada linijos, tada zonos
+export function declutter(container) {
+  const els = [...container.querySelectorAll('.leaflet-tooltip.feat-label')];
+  const pr = (el) => (el.classList.contains('prio-0') ? 0 : el.classList.contains('prio-1') ? 1 : 2);
+  els.sort((a, b) => pr(a) - pr(b));
+  const placed = [];
+  for (const el of els) {
+    el.style.visibility = '';
+    const r = el.getBoundingClientRect();
+    if (!r.width) continue;
+    const hit = placed.some((p) => r.left < p.right + 2 && r.right > p.left - 2 && r.top < p.bottom + 1 && r.bottom > p.top - 1);
+    if (hit) el.style.visibility = 'hidden';
+    else placed.push(r);
+  }
+}
+
 export function drawFeatures(group, features, onClick) {
   group.clearLayers();
   const order = { area: 0, line: 1, point: 2 };
@@ -46,16 +87,16 @@ export function drawFeatures(group, features, onClick) {
     let layer;
     if (f.type === 'point') {
       layer = L.marker(f.coords[0], { icon: L.divIcon({ className: '', html: pointSvg(f.kind, 30), iconSize: [30, 30], iconAnchor: [15, 15] }) });
-      layer.bindTooltip(f.name, { permanent: true, direction: 'right', className: 'feat-label', offset: [12, 0] });
+      layer.bindTooltip(f.name, { permanent: true, direction: 'right', className: lblCls(f), offset: [12, 0] });
     } else if (f.type === 'line') {
       layer = L.featureGroup([L.polyline(f.coords, { color: '#fff', weight: lineStyle(f.kind).weight + 3, opacity: 0.55 }), L.polyline(f.coords, lineStyle(f.kind))]);
       const mid = f.coords[Math.floor((f.coords.length - 1) / 2)];
       const nxt = f.coords[Math.min(f.coords.length - 1, Math.floor((f.coords.length - 1) / 2) + 1)];
-      L.tooltip({ permanent: true, direction: 'center', className: 'feat-label' }).setLatLng([(mid[0] + nxt[0]) / 2, (mid[1] + nxt[1]) / 2]).setContent(f.name).addTo(layer);
+      L.tooltip({ permanent: true, direction: 'center', className: lblCls(f) }).setLatLng([(mid[0] + nxt[0]) / 2, (mid[1] + nxt[1]) / 2]).setContent(f.name).addTo(layer);
       if (kindOf(f.kind).arrow) arrowHead(f.coords, f.kind)?.addTo(layer);
     } else {
       layer = L.polygon(f.coords, areaStyle(f.kind));
-      layer.bindTooltip(f.name, { permanent: true, direction: 'center', className: 'feat-label' });
+      layer.bindTooltip(f.name, { permanent: true, direction: 'center', className: lblCls(f) });
     }
     if (onClick) layer.on('click', (e) => onClick(f, e));
     layer.addTo(group);

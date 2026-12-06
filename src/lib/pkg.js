@@ -106,6 +106,7 @@ export function canEdit(pkg, me, sectionKey) {
   if (sectionKey === 'inventory') return me.role === 'BVP';
   if (sectionKey === 'notices') return me.role === 'BVP';
   if (sectionKey === 'comms') return me.role === 'RYS';
+  if (sectionKey.startsWith('smap:')) return me.role === 'SKV' && sectionUnitId(pkg, me.unitId) === sectionKey.slice(5);
   if (sectionKey.startsWith('members:')) {
     const sid = sectionKey.slice(8);
     if (me.role === 'BVP' && sid === 'hq') return false;
@@ -181,6 +182,7 @@ export const SECTION_LABELS = {
 
 export function sectionLabel(pkg, key) {
   if (key.startsWith('members:')) return 'Sudėtis: ' + (unitById(pkg, key.slice(8))?.name || key.slice(8));
+  if (key.startsWith('smap:')) return 'Žemėlapis: ' + (unitById(pkg, key.slice(5))?.name || key.slice(5));
   return SECTION_LABELS[key] || key;
 }
 

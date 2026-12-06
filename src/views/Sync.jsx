@@ -72,6 +72,16 @@ export function SyncView() {
     <>
       <TopBar title="Sinchronizacija" back="/daugiau" right={<SyncChip />} />
       <main class="page">
+        <a href="#/salia" class="card accent" style="display:block;text-decoration:none;color:inherit;margin-bottom:12px">
+          <div class="row">
+            <Icon name="sync" />
+            <div class="grow">
+              <div style="font-weight:800">Keistis šalia – be interneto</div>
+              <small>QR arba Bluetooth / Quick Share / AirDrop</small>
+            </div>
+            <Icon name="chev" />
+          </div>
+        </a>
         <Card title="Atnaujinimai" kicker="Gauti iš interneto">
           <dl class="kv">
             <dt>Paskutinį kartą</dt>
@@ -82,7 +92,7 @@ export function SyncView() {
           {s.syncError && <div class="banner bad" style="margin-top:8px">{s.syncError}</div>}
           <button class="btn-block" style="margin-top:10px" disabled={!s.updateUrl} onClick={async () => {
             const r = await fetchUpdate();
-            toast(r.ok ? (r.changed?.length ? `Atnaujinta: ${r.changed.length} dal.` : 'Viskas naujausia') : r.reason === 'offline' ? 'Nėra interneto' : r.reason);
+            toast(r.ok ? (r.changed?.length ? `Atnaujinta: ${r.changed.length} dal.` : 'Viskas naujausia') : r.reason === 'offline' ? 'Nėra interneto' : r.reason === 'unpublished' ? 'Internete dar nieko nepaskelbta' : r.reason);
           }}>
             <Icon name="sync" /> Atnaujinti dabar
           </button>
@@ -101,9 +111,15 @@ export function SyncView() {
           )}
           <div class="stack tight">
             {s.gh.token ? (
-              <button class="btn-primary btn-block" disabled={busy} onClick={doPublish}>
-                <Icon name="upload" /> {busy ? 'Skelbiama…' : 'Paskelbti internetu'}
-              </button>
+              <>
+                <button class="btn-primary btn-block" disabled={busy} onClick={doPublish}>
+                  <Icon name="upload" /> {busy ? 'Skelbiama…' : 'Paskelbti internetu'}
+                </button>
+                <label class="row" style="font-size:14px">
+                  <input type="checkbox" checked={s.settings.autoPublish !== false} onChange={(e) => setState({ settings: { ...s.settings, autoPublish: e.currentTarget.checked } })} />
+                  Skelbti automatiškai (po pakeitimų, kai yra internetas)
+                </label>
+              </>
             ) : (
               !isBV && <p class="muted" style="font-size:14px;margin:0">Neturi teisės skelbti internetu – nusiųsk pakeitimus BV kodu, jis juos įtrauks.</p>
             )}

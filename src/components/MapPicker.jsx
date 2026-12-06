@@ -10,6 +10,8 @@ import { overlaysOf } from '../lib/assets.js';
 import { savedBase, setBaseLayer, normalizeFeature, drawFeatures, drawOverlays, meIcon, useGeo } from '../lib/mapdraw.js';
 import { pointSvg } from '../lib/symbols.js';
 import { drawGrid } from '../lib/mapgrid.js';
+import { allMarks, srcGroup } from '../lib/marks.js';
+import { drawBlock } from '../lib/block.js';
 import { drawPacks } from './Packs.jsx';
 
 // Vietovės kontekstas trumpoms koordinatėms (809 305): ženklų vidurys
@@ -38,7 +40,7 @@ export function MapPicker({ title = 'Pasirink vietą', initial, from, fromLabel 
   const s = useStore();
   const pkg = s.pkg;
   const off = s.settings.mapLayersOff || [];
-  const features = (pkg.sections.map.data.features || []).map(normalizeFeature).filter((f) => !off.includes(f.layer));
+  const features = allMarks(s).filter((f) => !off.includes(f.layer) && !(s.settings.mapSrcOff || []).includes(srcGroup(f.src)));
   const packPts = (s.local.packs || []).filter((x) => x.on !== false).flatMap((x) => x.points);
   const points = [...features.filter((f) => f.type === 'point'), ...packPts.map((p) => ({ name: p.name, kind: 'pack', coords: [[p.lat, p.lon]] }))];
   const overlays = overlaysOf(pkg);
@@ -73,6 +75,7 @@ export function MapPicker({ title = 'Pasirink vietą', initial, from, fromLabel 
     }
     setBaseLayer(map, null, savedBase());
     const ov = L.layerGroup().addTo(map);
+    drawBlock(L.layerGroup().addTo(map), pkg.sections.map.data.block?.squares || []);
     const gg = L.layerGroup().addTo(map);
     const fg = L.layerGroup().addTo(map);
     drawPacks(L.layerGroup().addTo(map), s.local.packs || []);

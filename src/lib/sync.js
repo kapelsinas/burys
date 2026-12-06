@@ -1,4 +1,4 @@
-import { getState, setState } from './store.js';
+import { getState, setState, subscribe } from './store.js';
 import { unwrapKeyWithPass, sealJSON, openJSON, b64uEncode, b64uDecode } from './crypto.js';
 import { mergePackages, sectionsNewerThan } from './pkg.js';
 import { strToU8, strFromU8 } from 'fflate';
@@ -59,7 +59,11 @@ export async function fetchUpdate({ silent = false } = {}) {
     if (!silent) setState({ syncState: 'syncing', syncError: '' });
     try {
       const res = await fetch(`${s.updateUrl}${s.updateUrl.includes('?') ? '&' : '?'}t=${Date.now()}`, { cache: 'no-store' });
-      if (res.status === 404) throw new Error('Paketas dar nepaskelbtas');
+      if (res.status === 404) {
+        // Dar niekas nepaskelbė – tai ne klaida (pvz. BV dar nenustatė GitHub)
+        setState({ syncState: 'unpublished', syncError: '' });
+        return { ok: false, reason: 'unpublished' };
+      }
       if (!res.ok) throw new Error('Serveris grąžino ' + res.status);
       const env = await openJSON(await res.text(), getState().key);
       const changed = applyEnvelope(env);
@@ -297,6 +301,30 @@ export function startAutoSync() {
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && tick());
   setInterval(tick, 5 * 60 * 1000);
   setTimeout(tick, 800);
+  // Automatinis skelbimas tiems, kas turi skelbimo raktą: po pakeitimo palaukia, kol nustosi redaguoti
+  let timer = null;
+  let lastU = 0;
+  let failedAt = 0;
+  subscribe(() => {
+    const s = getState();
+    if (!s.pkg || !s.gh.token || s.settings.autoPublish === false) return;
+    const u = Math.max(0, ...Object.values(s.pkg.sections).map((x) => x.u || 0));
+    if (u === lastU) return;
+    lastU = u;
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      if (!navigator.onLine || !unpublishedSections().length || Date.now() - failedAt < 5 * 60 * 1000) return;
+      try {
+        await publish();
+      } catch {
+        failedAt = Date.now();
+      }
+    }, 20000);
+  });
+  window.addEventListener('online', () => {
+    const s = getState();
+    if (s.gh.token && s.settings.autoPublish !== false && unpublishedSections().length) publish().catch(() => (failedAt = Date.now()));
+  });
 }
 
 // ---- Prisijungimas kodu: užšifruotas raktas faile l/<KODAS>.json ----

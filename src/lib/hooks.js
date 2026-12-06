@@ -20,9 +20,20 @@ export const go = (path) => {
   location.hash = '#' + path;
 };
 
-export function meOf(s = getState()) {
+// Tikrasis šio telefono narys (be „žiūrėti kaip“)
+export function realMeOf(s = getState()) {
   return s.pkg ? memberById(s.pkg, s.meId) : null;
 }
+
+// Narys, kurio akimis rodoma programa: BV gali laikinai žiūrėti kaip bet kuris karys
+export function meOf(s = getState()) {
+  if (!s.pkg) return null;
+  const real = memberById(s.pkg, s.meId);
+  if (s.viewAs && real?.role === 'BV') return memberById(s.pkg, s.viewAs) || real;
+  return real;
+}
+
+export const viewAs = (id) => setState({ viewAs: id || null });
 
 export function can(sectionKey, s = getState()) {
   return canEdit(s.pkg, meOf(s), sectionKey);

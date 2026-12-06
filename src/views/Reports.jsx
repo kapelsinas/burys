@@ -5,6 +5,8 @@ import { Card, Field, Select, Seg, Icon, Stepper, Collapse, toast } from '../com
 import { members, currentPassword, personnelSummary } from '../lib/pkg.js';
 import { toMGRS, toDTG, toDDHHMM, gridBearing, mils4, distance, shiftFrom } from '../lib/geo.js';
 import { CoordField, MapPicker, parseIn } from '../components/MapPicker.jsx';
+import { NatoSheet } from '../components/Nato.jsx';
+import { spellLine } from '../lib/nato.js';
 import { ceColor } from '../lib/templates.js';
 import { shareText, copyText } from '../lib/sync.js';
 
@@ -28,10 +30,30 @@ function useDraft(type, init) {
   return [d, set, reset];
 }
 
-function Output({ text, onReset }) {
+// Balsu: kreipinys, tada po 3 eilutes su „Pertrauka“, pabaigoje „Baigiau“. Kodai – NATO abėcėle.
+function voiceOf(text, to, from, name) {
+  const body = text.split('\n').slice(1).filter((l) => l.trim());
+  const chunks = [];
+  for (let i = 0; i < body.length; i += 3) chunks.push(body.slice(i, i + 3));
+  return [
+    `„${to || '…'}, čia ${from || '…'}, ${name}, priimk.“`,
+    `(laukia: „${from || '…'}, čia ${to || '…'}, priimu.“)`,
+    ...chunks.map((c, i) => `„${c.map(spellLine).join('. ')}. ${i === chunks.length - 1 ? 'Baigiau.' : 'Pertrauka.'}“`)
+  ].join('\n');
+}
+
+function Output({ text, onReset, to, from, name, voice, voiceSub }) {
+  const [nato, setNato] = useState(false);
+  const v = voice || (name ? voiceOf(text, to, from, name) : '');
   return (
     <div class="stack" style="margin-top:14px">
-      <div class="section-title" style="margin:0">Paruoštas tekstas</div>
+      <div class="row between section-title" style="margin:0">
+        <span>Paruoštas tekstas</span>
+        <button class="btn-sm btn-ghost" style="text-transform:none;letter-spacing:0" onClick={() => setNato(true)}>
+          <Icon name="radio" size={14} /> Kaip tarti (NATO)
+        </button>
+      </div>
+      {nato && <NatoSheet text={text} onClose={() => setNato(false)} />}
       <div class="output">{text}</div>
       <div class="btn-row">
         <button class="btn-primary" onClick={async () => (await shareText(text)) === 'copied' && toast('Nukopijuota – įklijuok į Signal')}>
@@ -46,6 +68,11 @@ function Output({ text, onReset }) {
           </button>
         )}
       </div>
+      {v && (
+        <Collapse title="Kaip perduoti balsu" sub={voiceSub || 'Po 3 eilutes, „Pertrauka“, pabaigoje „Baigiau“'}>
+          <div class="output">{v}</div>
+        </Collapse>
+      )}
     </div>
   );
 }
@@ -101,7 +128,7 @@ function Salute({ me }) {
         )
       )}
       <Field label="Vado ketinimas, vertinimas, siūlymas" multiline rows={2} value={d.intent} onInput={(v) => set({ intent: v })} placeholder="Siūlome ant taikinio iškviesti netiesioginę ugnį" />
-      <Output text={text} onReset={reset} />
+      <Output text={text} onReset={reset} to={d.to} from={d.from} name={'SALUTE'} />
     </div>
   );
 }
@@ -155,7 +182,7 @@ function Sitrep({ me }) {
       <Select label="G – Parengties laikas" value={d.G} onChange={(v) => set({ G: v })} options={READY.map((r) => ({ value: r[0], label: r }))} />
       <Field label="H – Pastabos (iki 200 simb.)" multiline rows={3} maxLength={200} value={d.H} onInput={(v) => set({ H: v })} />
       <small>ŽALIA ≥ 80 % · GELTONA 60–79 % · RAUDONA 40–59 % · JUODA ≤ 39 %</small>
-      <Output text={text} onReset={reset} />
+      <Output text={text} onReset={reset} to={d.to} from={d.from} name={'SITRAP'} />
     </div>
   );
 }
@@ -277,11 +304,7 @@ function Medevac({ me }) {
         <Counts line="l8" opts={L8} />
       </Card>
       <label class="field">9 – MNG situacija<Pick line="l9" opts={L9} /></label>
-      <Output text={text} onReset={reset} />
-      <Collapse title="Kaip perduoti balsu" sub="1–5 eilutės, pertrauka, 6–9">
-        <div class="output">{voice}</div>
-        <small style="display:block;margin-top:6px">Gavėjas pakartoja. Teisingai – „Teisingai, baigta“. Pasikeitus būklei – „MEDEVAC pataisymas, trečia – …“.</small>
-      </Collapse>
+      <Output text={text} onReset={reset} voice={voice} voiceSub="1–5 eilutės, pertrauka, 6–9" />
     </div>
   );
 }
@@ -332,7 +355,7 @@ function Logreq({ me }) {
       <Field label="I – Vėliausias pristatymo laikas (DTG)" value={d.I1} onInput={(v) => set({ I1: v })} mono placeholder={toDTG(new Date(Date.now() + 2 * 3600e3))} />
       <Field label="I – Pristatymo metodas (kas pristatys, kas priims)" value={d.I2} onInput={(v) => set({ I2: v })} />
       <Field label="J – Pasekmės, jei nebus pristatyta laiku" multiline rows={2} value={d.J} onInput={(v) => set({ J: v })} />
-      <Output text={text} onReset={reset} />
+      <Output text={text} onReset={reset} to={d.to} from={d.from} name={'LOGASREQ'} />
     </div>
   );
 }
@@ -422,7 +445,7 @@ function Ugnis({ me }) {
       <Field label="MOE (danger close, HE/SMK/ILL, sviedinių sk.)" value={d.moe} onInput={(v) => set({ moe: v })} />
       <Select label="MOC – kontrolė" value={d.moc} onChange={(v) => set({ moc: v })} options={['WR', 'AMC', 'TOT', 'Request splash', 'Unobserved'].map((x) => ({ value: x, label: x }))} />
       <Field label="MOF (intervalas, nuolatinė ugnis)" value={d.mof} onInput={(v) => set({ mof: v })} />
-      <Output text={text} onReset={reset} />
+      <Output text={text} onReset={reset} to={d.fdc || 'UVC'} from={d.obs} name={'ugnies iškvietimas'} />
       <small>Po kiekvieno perdavimo UVC pakartoja. Pabaigoje: „End of mission, (taikinio Nr.), (įvertinimas), over.“</small>
     </div>
   );

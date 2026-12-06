@@ -32,6 +32,7 @@ export function More({ me }) {
       'Programa',
       [
         { href: '#/sinchronizacija', icon: 'sync', label: 'Sinchronizacija', sub: pending ? `Nepaskelbta: ${pending}` : '' },
+        { href: '#/salia', icon: 'share', label: 'Keistis šalia', sub: 'Be interneto: QR, Bluetooth, AirDrop' },
         { href: '#/nustatymai', icon: 'gear', label: 'Nustatymai' }
       ]
     ]

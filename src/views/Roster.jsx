@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { useStore, updatePkg, getState } from '../lib/store.js';
 import { TopBar } from '../app.jsx';
 import { Card, Field, Select, Sheet, Icon, QR, toast } from '../components/ui.jsx';
-import { meOf, editSection } from '../lib/hooks.js';
+import { meOf, editSection, viewAs } from '../lib/hooks.js';
 import { units, unitById, squads, teamsOf, membersOfUnit, members, roleShort, roleLabel, canEdit, sectionUnitId, addMember, moveMember, removeMember, statusOf } from '../lib/pkg.js';
 import { ROLES, ROLE_ORDER, PERSONNEL_STATUS } from '../lib/templates.js';
 import { inviteLink, shareText, copyText } from '../lib/sync.js';
@@ -106,6 +106,18 @@ function MemberSheet({ pkg, m, me, onClose }) {
               <Icon name="qr" /> Kvietimas
             </button>
           </div>
+          {isBV && m.id !== me?.id && (
+            <button
+              class="btn-sm btn-ghost"
+              onClick={() => {
+                viewAs(m.id);
+                onClose();
+                location.hash = '#/';
+              }}
+            >
+              Žiūrėti jo akimis (testui)
+            </button>
+          )}
           {m.id !== me?.id && (
             <button
               class="btn-danger btn-sm"

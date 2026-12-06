@@ -1,8 +1,9 @@
 import { useState } from 'preact/hooks';
 import { TopBar } from '../app.jsx';
 import { GLOSSARY } from '../lib/glossary.js';
+import { NatoTable } from '../components/Nato.jsx';
 
-const CATS = ['Visi', ...new Set(GLOSSARY.map((g) => g.c))];
+const CATS = ['Visi', 'NATO abėcėlė', ...new Set(GLOSSARY.map((g) => g.c))];
 
 export function Glossary() {
   const [q, setQ] = useState('');
@@ -21,6 +22,9 @@ export function Glossary() {
             </button>
           ))}
         </div>
+        {cat === 'NATO abėcėlė' ? (
+          <NatoTable />
+        ) : (
         <div class="list">
           {list.map((g) => (
             <div class="gl">
@@ -33,6 +37,7 @@ export function Glossary() {
           ))}
           {!list.length && <div class="muted">Nerasta.</div>}
         </div>
+        )}
       </main>
     </>
   );

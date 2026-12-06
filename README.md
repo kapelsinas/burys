@@ -25,6 +25,23 @@ Sukūrus būrį atsidaro vedlys: būrio pavadinimas ir skyrių skaičius → BVP
 - **Kitas įrenginys:** Nustatymai → „Rodyti mano prisijungimo QR“ – nuskenavus kitame telefone ar planšetėje būsi tas pats karys (BV – ir su skelbimo teise).
 - **Prisijungimas kodu:** BV Nustatymuose įjungia slaptažodį – gaunamas būrio kodas (pvz. ZZS-ZD3). Bet kuriame įrenginyje: „Prisijungti kodu ir slaptažodžiu“ → pasirenki save. Repo guli tik slaptažodžiu (PBKDF2, 600 000 kartų) užšifruotas būrio raktas faile `l/<KODAS>.json` (`data` šakoje). Pakeitus būrio raktą prisijungimas kodu išjungiamas, kol BV nustatys slaptažodį iš naujo.
 
+## Žemėlapis kariams
+
+- Visi mato BV žemėlapį. Kiekvienas gali pridėti savo žymes: „Tik man“ (lieka telefone), SKV – ir „Mano skyriui“ (matys visi), BV – „Visam būriui“.
+- **Operacijos blokas:** BV Sluoksniuose pažymi reikalingus 1 km kvadratus (gali „Užpildyti stačiakampį“). Visiems žemėlapis atsidaro ties bloku, už jo – patamsinta. Kiekvienas gali bloką parsisiųsti naudoti be interneto (iki 16 priartinimo, lėtai – pagal nemokamų žemėlapių taisykles).
+
+## Keistis šalia be interneto
+
+„Daugiau → Keistis šalia“: animuotas QR (veikia tarp iPhone ir Android) arba failas per Quick Share / Bluetooth / AirDrop. Jei gavusiojo telefone kas nors naujesnio, jo QR atsiranda pats – lieka naujausia kiekvienos dalies versija. Tiesioginio Bluetooth ryšio naršyklės programėlės neleidžia. Turintiems skelbimo raktą pakeitimai paskelbiami automatiškai, kai yra internetas.
+
+## BV testavimas
+
+Sudėtis → karys → „Žiūrėti jo akimis“ (arba Nustatymai): programa rodoma taip, kaip ją mato tas karys. Grįžti – geltona juosta apačioje.
+
+## Raportai balsu
+
+Prie kiekvieno raporto – „Kaip perduoti balsu“ (kreipinys, po 3 eilutes su „Pertrauka“, „Baigiau“) ir „Kaip tarti (NATO)“: kodai ir koordinatės NATO abėcėle. Visa abėcėlė – Žodyne.
+
 ## Slaptažodžiai
 
 Kiekvienas slaptažodis galioja nuo savo pradžios iki kito pradžios (pvz. vienas iki vidurnakčio, kitas po). Prie slaptažodžio galima pridėti vaizdinį – nuotraukas, kaip rodomas klausimas ir atsakymas.
