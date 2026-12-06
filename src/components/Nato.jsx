@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { Sheet, Seg } from './ui.jsx';
+import { TopBar } from '../app.jsx';
 import { NATO, DIGITS, spellReport, PROWORDS } from '../lib/nato.js';
 
 export function NatoTable() {
@@ -83,5 +84,19 @@ export function NatoSheet({ text, onClose }) {
         )}
       </div>
     </Sheet>
+  );
+}
+
+// Atskiras puslapis (Daugiau → NATO abėcėlė)
+export function NatoPage() {
+  const [tab, setTab] = useState('abc');
+  return (
+    <>
+      <TopBar title="NATO abėcėlė" sub="Ir radijo procedūra" back="/daugiau" />
+      <main class="page stack">
+        <Seg value={tab} onChange={setTab} options={[{ value: 'abc', label: 'Abėcėlė' }, { value: 'proc', label: 'Radijo procedūra' }]} />
+        {tab === 'abc' ? <NatoTable /> : <RadioGuide />}
+      </main>
+    </>
   );
 }

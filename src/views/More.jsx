@@ -25,6 +25,7 @@ export function More({ me }) {
       'Žinios',
       [
         { href: '#/misija', icon: 'mission', label: 'Kovinis įsakymas' },
+        { href: '#/nato', icon: 'radio', label: 'NATO abėcėlė', sub: 'Ir kaip kalbėti per radiją' },
         { href: '#/zodynas', icon: 'list', label: 'Žodynas', sub: 'Kas ką reiškia' },
         { href: '#/biblioteka', icon: 'book', label: 'Biblioteka' }
       ]

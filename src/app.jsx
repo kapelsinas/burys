@@ -10,6 +10,7 @@ import { MissionView, MissionEdit } from './views/Mission.jsx';
 import { Eiga } from './views/Eiga.jsx';
 import { Glossary } from './views/Glossary.jsx';
 import { Setup } from './views/Setup.jsx';
+import { NatoPage } from './components/Nato.jsx';
 import { Cp } from './views/Cp.jsx';
 import { Nearby } from './views/Nearby.jsx';
 import { TermHost } from './components/Terms.jsx';
@@ -161,6 +162,9 @@ export function App() {
   switch (seg1 || '') {
     case '':
       view = <Home me={me} />;
+      break;
+    case 'nato':
+      view = <NatoPage />;
       break;
     case 'vadaviete':
       view = <Cp tab={seg2 || ''} />;
