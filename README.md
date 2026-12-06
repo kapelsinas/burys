@@ -32,6 +32,12 @@ Sukūrus būrį atsidaro vedlys: būrio pavadinimas ir skyrių skaičius → BVP
 
 - **Perkelti, sukti, keisti dydį:** bakstelk ženklą → „Perkelti, sukti“ (savas žemėlapis – bakstelk jį arba Sluoksniuose ✥). Tempk geltoną rankenėlę – perkelti, baltą – sukti ir didinti/mažinti; tikslesniam – mygtukai po 5° ir 10 %, „Į kryžiuką“. Savas žemėlapis (skaidrė, nuotrauka) taip sulyginamas su tikru žemėlapiu.
 
+## Demo būrys
+
+Pradžios ekrane – „Išbandyti su demo būriu“: BV, BVP, RYŠ, PAR ir 3 skyriai po 14 karių (SV, 2 VŠ/GV, K, KP, G, GP, TŠ, ŠG, drono operatorius, šauliai), pilnas gynybos įsakymas, ryšiai ir slaptažodžiai, žemėlapis su sektoriais ir bloku, patrulis lauke, žurnalas, budėjimo grafikas. Sudėtis → karys → „Žiūrėti jo akimis“ – pamatai, ką mato kiekvienas. Vedlyje (Skyriai) – „Užpildyti pavyzdžiu“. Vardai išgalvoti.
+
+Pareigos – pagal kario atmintinę „Būrio karių pareigybės“ (LKA JKVM, 2025-06-06).
+
 ## Vadavietė (Daugiau → Vadavietė)
 
 - **Lauke:** „Išeina“ – kas eina (skyriai ar kariai), šaukinys, 5 punktų planas (G – kur, O – kas, T – grįš iki, W – jei negrįžta, A – veiksmai susidūrus), ryšio patikros dažnis. Kortelė rodo, kiek liko; vėluojant – raudona, laikas patikrai – geltona. Mygtukai „Ryšys“, „+30 min“, „Grįžo“ (su skaičiumi – trūkstant įspėja).

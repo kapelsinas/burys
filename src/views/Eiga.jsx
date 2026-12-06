@@ -41,7 +41,7 @@ export function buildSteps(pkg, me, src) {
     all: st.all,
     entries: [
       ...Object.entries(st.groups || {}).map(([g, v]) => ({ key: g, label: d.groups[g], text: v, mine: inSquad })),
-      ...ROLE_KEYS.filter((r) => st.roles?.[r]).map((r) => ({ key: r, label: ROLES[r].label, text: st.roles[r], mine: r === me?.role }))
+      ...ROLE_KEYS.filter((r) => st.roles?.[r]).map((r) => ({ key: r, label: ROLES[r].label, text: st.roles[r], mine: r === me?.role || r === ROLES[me?.role]?.like }))
     ]
       .filter((e) => e.text)
       .sort((a, b) => b.mine - a.mine)

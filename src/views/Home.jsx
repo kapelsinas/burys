@@ -1,5 +1,6 @@
 import { useStore, setState, updateLocal } from '../lib/store.js';
 import { can } from '../lib/hooks.js';
+import { isDemo } from '../lib/demo.js';
 import { TopBar, SyncChip } from '../app.jsx';
 import { Card, Collapse, Icon, useNow, Empty } from '../components/ui.jsx';
 import { members, roleLabel, roleShort, unitById, squadOfMember, membersOfUnit, tasksFor, phaseNow, currentPassword, runningPassword, statusOf, personnelSummary } from '../lib/pkg.js';
@@ -7,7 +8,7 @@ import { NowCard } from './Eiga.jsx';
 import { InstallHint } from '../components/Install.jsx';
 import { PhotoThumb } from '../components/Photo.jsx';
 import { T } from '../components/Terms.jsx';
-import { DUTIES, CHECKLISTS, ROLES } from '../lib/templates.js';
+import { DUTIES, DUTIES_SOURCE, CHECKLISTS, ROLES } from '../lib/templates.js';
 import { toDTG, hhmm, fmtCountdown } from '../lib/geo.js';
 import { cpData, canCp, myOut, guardNow, myShifts, OUT_TYPES } from '../lib/cp.js';
 import { dur } from './Cp.jsx';
@@ -102,8 +103,9 @@ export function Home({ me }) {
     if (nowG || myG.from - t < 6 * 3600e3) alerts.push({ cls: nowG ? 'accent' : '', icon: 'bell', href: '#/vadaviete/budejimas', title: nowG ? `Budi DABAR iki ${hhmm(myG.to)}` : `Tavo budėjimas ${hhmm(myG.from)}–${hhmm(myG.to)}`, sub: nowG ? myG.post || 'Pasibaigus – pažadink pamainą' : `${fmtCountdown(myG.from - t)}${myG.post ? ' · ' + myG.post : ''}` });
   }
   if (unread.length) alerts.push({ cls: 'warn', icon: 'bell', href: '#/pranesimai', title: `Nauji pranešimai: ${unread.length}`, sub: unread[0].text.slice(0, 90) });
+  if (isDemo(pkg) && me.role === 'BV') alerts.push({ cls: 'accent', icon: 'users', href: '#/sudetis', title: 'Demo būrys – išbandyk', sub: 'Sudėtis → karys → „Žiūrėti jo akimis“. Tikram būriui: Nustatymai → Ištrinti viską.' });
   if (me.role === 'BV' && !s.settings.setupDone) alerts.push({ cls: 'accent', icon: 'users', href: '#/pradzia', title: 'Paruošk būrį', sub: 'Skyriai, kariai, užduotis ir kvietimai – 5 žingsniai' });
-  if (pending.length && (me.role === 'BV' || can('members:' + (squad?.id || ''), s) || isCp)) alerts.push({ cls: '', icon: 'upload', href: '#/sinchronizacija', title: s.gh.token ? `Nepaskelbta: ${pending.length}` : `Neišsiųsta BV: ${pending.length}`, sub: s.gh.token ? 'Paskelbs automatiškai, kai bus internetas' : 'Išsiųsk per „Keistis šalia“ arba skelbimą' });
+  if (pending.length && !isDemo(pkg) && (me.role === 'BV' || can('members:' + (squad?.id || ''), s) || isCp)) alerts.push({ cls: '', icon: 'upload', href: '#/sinchronizacija', title: s.gh.token ? `Nepaskelbta: ${pending.length}` : `Neišsiųsta BV: ${pending.length}`, sub: s.gh.token ? 'Paskelbs automatiškai, kai bus internetas' : 'Išsiųsk per „Keistis šalia“ arba skelbimą' });
 
   return (
     <>
@@ -217,6 +219,7 @@ export function Home({ me }) {
                 </li>
               ))}
             </ul>
+            <small>{DUTIES_SOURCE}</small>
           </Collapse>
           <Collapse title="Patikra prieš išvykstant" sub={`${myChecks.filter((c) => checks[c]).length} / ${myChecks.length}`}>
             {myChecks.map((c) => (

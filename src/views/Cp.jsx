@@ -403,7 +403,7 @@ function GuardGen({ pkg, cp, onClose }) {
               </button>
             ))}
           </div>
-          <small>SKV ir šiuo metu išėję į grafiką neįtraukiami. Žmonių: {pool.length}.</small>
+          <small>Skyrių vadai ir šiuo metu išėję į grafiką neįtraukiami. Žmonių: {pool.length}.</small>
         </div>
         <Field label="Postas" value={g.post} onInput={(v) => set({ post: v })} placeholder="pvz. SP1, įėjimas į poziciją" />
         <div class="card tight">

@@ -441,7 +441,7 @@ function PhasesEditor({ m, pkg, set }) {
                 <Field label={taskLabel(pkg, k, m)} multiline rows={2} value={p.tasks?.[k] || ''} onInput={(v) => set((d) => ((d.phases[i].tasks ||= {})[k] = v))} />
               ))}
               <details>
-                <summary class="muted" style="cursor:pointer;padding:6px 0">Rolės skyriuose (SKV, GV, KS, šauliai…)</summary>
+                <summary class="muted" style="cursor:pointer;padding:6px 0">Rolės skyriuose (SV, VŠ, K, G, šauliai…)</summary>
                 <div class="stack" style="margin-top:8px">
                   {SQUAD_ROLE_KEYS.map((k) => (
                     <Field label={ROLES[k].label} multiline rows={2} value={p.tasks?.[k] || ''} onInput={(v) => set((d) => ((d.phases[i].tasks ||= {})[k] = v))} />

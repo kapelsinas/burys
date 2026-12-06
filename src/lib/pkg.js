@@ -202,6 +202,7 @@ export function taskKeysFor(pkg, m) {
   if (squad) keys.push(squad.id);
   if (m.unitId && m.unitId !== squad?.id && m.unitId !== 'hq') keys.push(m.unitId);
   keys.push(m.role);
+  if (ROLES[m.role]?.like) keys.push(ROLES[m.role].like);
   return keys;
 }
 

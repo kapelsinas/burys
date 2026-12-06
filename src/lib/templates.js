@@ -4,67 +4,105 @@ import { randomId } from './crypto.js';
 
 export const ROLES = {
   BV: { label: 'Būrio vadas', short: 'BV', editor: true },
-  BVP: { label: 'Būrio vado pavaduotojas', short: 'BVP', editor: true },
-  RYS: { label: 'Ryšininkas', short: 'RYŠ', editor: true },
+  BVP: { label: 'Būrio vado pav. / būrininkas', short: 'BVP', editor: true },
+  RYS: { label: 'Būrio ryšininkas', short: 'RYŠ', editor: true },
   PAR: { label: 'Būrio paramedikas', short: 'PAR' },
-  SKV: { label: 'Skyriaus vadas', short: 'SKV', editor: true },
-  GV: { label: 'Grandies vadas (vyr. šaulys)', short: 'GV' },
-  KS: { label: 'Kulkosvaidininkas', short: 'KS' },
-  KSP: { label: 'Kulkosvaidininko padėjėjas', short: 'KSP' },
-  GS: { label: 'Granatsvaidininkas', short: 'GS' },
-  SG: { label: 'Šaulys gelbėtojas', short: 'ŠG' },
+  SKV: { label: 'Skyriaus vadas', short: 'SV', editor: true },
+  GV: { label: 'Vyr. šaulys / grandies vadas', short: 'VŠ' },
+  KS: { label: 'Kulkosvaidininkas', short: 'K' },
+  KSP: { label: 'Kulkosvaidininko padėjėjas', short: 'KP' },
+  GS: { label: 'Granatsvaidininkas', short: 'G' },
+  GSP: { label: 'Granatsvaidininko padėjėjas', short: 'GP', like: 'GS' },
   TS: { label: 'Taiklusis šaulys', short: 'TŠ' },
-  S: { label: 'Šaulys', short: 'Š' },
+  SG: { label: 'Šaulys gelbėtojas', short: 'ŠG' },
+  DR: { label: 'Drono operatorius', short: 'DRO', like: 'S' },
+  S: { label: 'Karys (šaulys)', short: 'Š' },
   KT: { label: 'Kita', short: '–' }
 };
 
-export const ROLE_ORDER = ['BV', 'BVP', 'RYS', 'PAR', 'SKV', 'GV', 'KS', 'KSP', 'GS', 'SG', 'TS', 'S', 'KT'];
+export const ROLE_ORDER = ['BV', 'BVP', 'RYS', 'PAR', 'SKV', 'GV', 'KS', 'KSP', 'GS', 'GSP', 'TS', 'SG', 'DR', 'S', 'KT'];
+
+// Pareigos – pagal kario atmintinę „Būrio karių pareigybės“ („Jėga vienybėje“, LKA JKVM, 2025-06-06)
+export const DUTIES_SOURCE = 'Kario atmintinė „Būrio karių pareigybės“ (LKA JKVM, 2025-06-06)';
+const SOLDIER = [
+  'Nuolat turiu sukomplektuotą ir tvarkingą ekipuotę, įrangą ir puikiai veikiantį ginklą.',
+  'Maksimaliai efektyviai išnaudoju turimą ginkluotę, įrangą, žinias ir įgūdžius, kad įgyvendinčiau skyriaus vado nurodymus ar įsakymus.',
+  'Tiesiogiai atsakau už visas man patikėtas priemones, įrangą ir ginklus.',
+  'Moku naudotis visa skyriuje esančia įranga ir ginkluote; esu pasiruošęs perimti pagrindinius skyriaus ginklus.',
+  'Tinkamai įsirengiu pagrindinę ir atsarginę ugniavietę pagal maskuotės ir saugumo reikalavimus; savo pozicijose sudarau ugnies kortelę.',
+  'Esu pasiruošęs suteikti pagalbą sau ir kitiems skyriaus kariams.',
+  'Rodau tinkamą iniciatyvą. Esu neatsiejama skyriaus ir būrio dalis.'
+];
 
 export const DUTIES = {
   BV: [
-    'Gauna užduotį, vykdo PVP, skelbia WARNO ir kovinį įsakymą.',
-    'Skirsto užduotis BVP ir skyrių vadams, prižiūri jų pasirengimą (backbrief, treniruotės).',
-    'Valdo būrį mūšio metu, sprendžia dėl rezervo, NU iškvietimo, užduoties nutraukimo.',
-    'Raportuoja kuopos vadui (SITREP, KONTREP), perduoda jo nurodymus.'
+    'Atsakau už viską, kas įvyksta arba neįvyksta būryje.',
+    'Mano prioritetai: 1) užduotis (Mission); 2) būrys ir kariai (Man) – karinis (pasi)rengimas, fizinis pasiruošimas, moralė ir kolektyvo dvasia; 3) aš pats (Me).',
+    'Būnu ten, iš kur geriausiai galiu priimti tinkamus sprendimus.',
+    'Puikiai išmanau būrio ginkluotę, įrangą, taktiką.',
+    'Skirstau užduotis skyrių vadams; mūšio metu tiesiogiai vadovauju skyrių vadams ir priskirtiems padaliniams.',
+    'Asmeniškai vadovauju užduočiai, jei ją vykdo daugiau nei vienas skyrius.',
+    'Operacijų metu nurodau skyrių ir pagrindinių ginklų pozicijas, nuolat užtikrinu 360° saugą / gynybą.',
+    'Gynyboje braižau būrio gynybos pozicijų ugnies schemą.',
+    'Užtikrinu informacijos kaitą su kuopa / TOC / gretimais padaliniais per būrio ryšininką.',
+    'Vykdau PCC (Pre Combat Check).'
   ],
   BVP: [
-    'Skirsto darbus skyrių vyr. šauliams ir paramedikui (tiesiogiai su jais dirba).',
-    'Planuoja įsakymo 4 dalį („APRŪPINIMAS“), įskaitant sužeistųjų ir belaisvių evakuaciją.',
-    'Užtikrina, kad skyriai gautų visas reikiamas priemones; nuolat turi aprūpinimo rezervą.',
-    'Atsakingas už karių individualų pasirengimą, rutiną ir drausmę būryje.',
-    'Su paramediku vaikšto po pozicijas, rūpinasi karių sveikata ir morale.',
-    'Vykdo PCI (Pre Combat Inspection); BV iškritus – perima vadovavimą.'
+    'Seku mūšį, esu pasiruošęs perimti vadovavimą (reorganizacijos / konsolidacijos metu).',
+    'Vykdau būrio reorganizaciją (nuolat, esant poreikiui).',
+    'Visada pasiruošęs (kartu su vyr. šauliais) užimti / pakeisti patrulio bazę, kad BV su skyrių vadais galėtų ruoštis esminei užduočiai. Rekognoskuotės grupė, PB įrengimas, ugnies schema ir gynybos planas BV tvirtinimui – mano atsakomybė.',
+    'Esminės fazės metu (BV kitaip nenurodžius) remiu būrį turimomis NU priemonėmis, seku mūšio eigą ir būrio statusą, esant poreikiui organizuoju evakuaciją ir papildymą.',
+    'Skirstau darbus skyrių vyr. šauliams ir paramedikui (tiesiogiai su jais dirbu).',
+    'Planuoju įsakymo 4 dalį („APRŪPINIMAS“), įskaitant sužeistųjų ir belaisvių evakuaciją.',
+    'Užtikrinu, kad skyriai gautų visas reikiamas priemones; nuolat turiu aprūpinimo rezervą arba planą, kaip papildomai aprūpinti skyrių ar grandį.',
+    'Atsakau už karių individualų pasirengimą; užtikrinu rutiną ir drausmę būryje.',
+    'Su paramediku dažnai vaikštau per pozicijas, rūpinuosi karių sveikata ir morale.',
+    'Vykdau PCI (Pre Combat Inspection).'
   ],
   RYS: [
-    'Užtikrina būrio ryšį su kuopa: stotys, dažniai, šaukiniai, ryšio patikros.',
-    'Žino PACE ir pereina prie kito būdo nutrūkus ryšiui.',
-    'Veda radijo žurnalą, perduoda raportus pagal formas (SALUTE, SITREP, MEDEVAC).',
-    'Gali pristatyti įsakymo 5 dalį („VADOVAVIMAS IR RYŠIAI“).'
+    'Užtikrinu tinkamą ryšį tarp būrio vado ir skyrių, bei tarp būrio ir kuopos / TOC.',
+    'Nuolat prižiūriu būrio ryšio priemones.',
+    'Rengiu ir skelbiu (jei BV nenurodo kitaip) įsakymo 5 dalį („VADOVAVIMAS IR RYŠIAI“), įskaitant sužeistųjų ir belaisvių evakuaciją. Vadovavimo grandinę ir vado vietą operacijos metu palieku BV.',
+    'Nuolat esu pasiruošęs pildyti ir siųsti reikiamus raportus.',
+    'Užtikrinu radijo procedūrų laikymąsi būrio tinkle.',
+    'Nuolat esu šalia būrio vado, pasiruošęs jam padėti ir užtikrinti jo saugą.'
   ],
   PAR: [
-    'Būrio sužeistųjų surinkimo taške (CCP) ar kitoje vietoje pasiruošęs suteikti MED pagalbą.',
-    'Puikiai pažįsta turimas MED priemones, pasiruošęs naudoti ir parankines priemones.',
-    'Pasiruošęs organizuoti sužeistojo evakuaciją (MEDEVAC 9 eilučių pranešimas).',
-    'Nuolat šalia BVP, vykdo jo nurodymus, padeda aprūpinimo klausimais.',
-    'Nuolat seka ir rūpinasi karių sveikata ir morale.'
+    'Būrio sužeistųjų surinkimo taške (ar kitoje vietoje) esu pasiruošęs suteikti reikiamą MED pagalbą.',
+    'Puikiai išmanau turimas MED priemones ir kaip jas tinkamai panaudoti; esu pasiruošęs naudoti parankines priemones.',
+    'Esu pasiruošęs organizuoti sužeistojo evakuaciją.',
+    'Nuolat esu šalia būrio vado pavaduotojo, vykdau jo nurodymus ir padedu jam (pvz. aprūpinimo klausimais).',
+    'Nuolat seku ir rūpinuosi karių sveikata ir morale.'
   ],
   SKV: [
-    'Vadovauja skyriui: paskirsto grandis, sektorius, specialybes.',
-    'Skelbia skyriaus įsakymą, vykdo treniruotes ir PCC, daro backbrief BV.',
-    'Mūšio metu valdo skyriaus ugnį ir manevrą, raportuoja BV.',
-    'Po kontakto – reorganizacija ir LACE (vanduo, amunicija, nuostoliai, įranga) BV.'
+    'Atsakau už viską, kas įvyksta arba neįvyksta skyriuje.',
+    'Vadovauju skyriui operacijų metu; užtikrinu, kad visos man ar skyriui patikėtos užduotys būtų įvykdytos tinkamai ir laiku.',
+    'Puikiai išmanau skyriaus ginkluotę, įrangą ir taktiką; profesionaliai ruošiu savo skyrių.',
+    'Nuolat raportuoju vadui, teikiu savo vertinimą ir siūlymus.',
+    'Atsakau už skyriaus karių karinį ir fizinį pasirengimą, jų moralę ir drausmę.',
+    'Visada žinau, kur mano kariai ir kokias užduotis vykdo.',
+    'Padedu būrio vadui ruošti įsakymus operacijoms; esant reikalui, esu pasiruošęs perimti BV arba BVP pareigas.',
+    'Gynyboje braižau skyriaus gynybos pozicijų ugnies schemą.',
+    'Vykdau PCC (Pre Combat Check).'
   ],
   GV: [
-    'Vadovauja grandžiai, rodo pavyzdį („daryk kaip aš“).',
-    'Kontroliuoja grandies ugnį ir judėjimą, palaiko ryšį su skyriaus vadu.',
-    'Tikrina karių ekipuotę ir amuniciją, skyriaus vadui iškritus – perima skyrių.'
+    'Esu skyriaus vado „dešinioji ranka“, pasiruošęs bet kada perimti vadovavimą.',
+    'Atsakau už skyriaus ginkluotės, įrangos ir ekipuotės priežiūrą.',
+    'Vykdau patrulio bazės rekognoskuotę kartu su būrininku ir kitais vyr. šauliais.',
+    'Padedu skyriaus vadui užtikrinti 360° saugą visų operacijų metu.',
+    'Dažniausiai vadovauju skyriaus paramai.',
+    'Užtikrinu maskuotės ir drausmės reikalavimų laikymąsi skyriuje.',
+    'Visada žinau personalo, įrangos ir šaudmenų skaičių skyriuje.',
+    'Nuolat vykdau PCI (Pre Combat Inspection).'
   ],
-  KS: ['Užtikrina kulkosvaidžio ugnį paskirtame sektoriuje.', 'Prižiūri ginklą, juostas, atsarginį vamzdį.', 'Keičia poziciją tik su padėjėju.'],
-  KSP: ['Padeda kulkosvaidininkui: juostos, vamzdžio keitimas, stebėjimas.', 'Kulkosvaidininkui iškritus – perima ginklą.'],
-  GS: ['Naikina šarvuotus ir sustiprintus taikinius.', 'Žino užnugario pavojaus zoną, praneša prieš šūvį.'],
-  SG: ['Teikia pirmąją pagalbą skyriuje (karys kariui), atneša sužeistąjį į CCP.', 'Turi skyriaus gelbėtojo MED krepšį.'],
-  TS: ['Naikina svarbius taikinius (vadai, kulkosvaidininkai) dideliu atstumu.', 'Stebi ir praneša apie priešą.'],
-  S: ['Vykdo grandies vado komandas, stebi savo sektorių.', 'Žino slaptažodį, PACE, CCP vietą ir veiksmus esant kontaktui.'],
+  KS: ['Užtikrinu kulkosvaidžio ugnį paskirtame sektoriuje; prižiūriu ginklą, juostas, atsarginį vamzdį.', ...SOLDIER],
+  KSP: ['Padedu kulkosvaidininkui: juostos, vamzdžio keitimas, stebėjimas; jam iškritus – perimu ginklą.', ...SOLDIER],
+  GS: ['Naikinu šarvuotus ir sustiprintus taikinius; žinau užnugario pavojaus zoną ir įspėju prieš šūvį.', ...SOLDIER],
+  GSP: ['Nešu ir paduodu šūvius granatsvaidininkui, stebiu taikinius ir užnugario zoną; jam iškritus – perimu ginklą.', ...SOLDIER],
+  TS: ['Naikinu svarbius taikinius (vadai, kulkosvaidininkai) dideliu atstumu; stebiu ir pranešu apie priešą.', ...SOLDIER],
+  SG: ['Teikiu pirmąją pagalbą skyriuje, padedu nugabenti sužeistąjį į surinkimo tašką; turiu gelbėtojo MED krepšį.', ...SOLDIER],
+  DR: ['Valdau droną: žvalgau ir stebiu skyriaus vado nurodytą rajoną, pranešu SALUTE; saugau droną ir baterijas, laikausi maskuotės.', ...SOLDIER],
+  S: SOLDIER,
   KT: ['Pareigas nurodo vadas.']
 };
 
@@ -74,6 +112,9 @@ export const CHECKLISTS = {
   PAR: ['MED krepšys patikrintas ir supakuotas pačiam', 'Turnikėtai, spaudžiamieji tvarsčiai, žirklės', 'Pirštinės (kelios poros), markeris, kortelės', 'Šilumą sauganti antklodė', 'Žinau: CCP ir atsarginės CCP vietas'],
   RYS: ['Stotys įkrautos, atsarginės baterijos', 'Dažniai ir šaukiniai užrašyti', 'Ryšio patikra su kuopa atlikta'],
   SKV: ['Skyriaus įsakymas paskelbtas', 'Grandys ir sektoriai paskirti', 'PCC atliktas', 'Backbrief BV atliktas'],
+  GV: ['PCI atliktas', 'Žinau personalo, įrangos ir šaudmenų skaičių skyriuje', 'Maskuotė ir drausmė patikrinta'],
+  BV: ['PCC atliktas', 'Ugnies schema (gynyboje) nubraižyta', 'Ryšys su kuopa per RYŠ patikrintas'],
+  DR: ['Dronas ir pultas įkrauti, atsarginės baterijos', 'Žinau stebėjimo rajoną ir aukščio apribojimus'],
   KS: ['Juostos sukrautos, atsarginis vamzdis', 'Dvikojis, valymo priemonės'],
   GS: ['Šūviai patikrinti, užnugario zona žinoma'],
   SG: ['Skyriaus gelbėtojo MED krepšys']

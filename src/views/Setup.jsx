@@ -8,11 +8,12 @@ import { squads, teamsOf, members, membersOfUnit, addMember, moveMember, roleSho
 import { ROLES, MISSION_TYPES, missionTemplate } from '../lib/templates.js';
 import { defaultGroups, phasesFromDrill } from '../lib/eigos.js';
 import { exampleMission } from '../lib/orderExamples.js';
+import { demoSquadLines } from '../lib/demo.js';
 import { inviteLink, shareText, copyText } from '../lib/sync.js';
 
 const STEPS = ['Būrys', 'Vadovybė', 'Skyriai', 'Užduotis', 'Kvietimai'];
 const RANKS = /^((?:kar\.|eil\.|grand\.|j\.\s?srž\.|srž\.|vyr\.\s?srž\.|ltn\.|j\.\s?ltn\.|vyr\.\s?ltn\.|kpt\.|kad\.)\s*)?(.*)$/i;
-const ROLE_ALIASES = { SKV: 'SKV', GV: 'GV', KS: 'KS', KSP: 'KSP', GS: 'GS', SG: 'SG', ŠG: 'SG', TS: 'TS', TŠ: 'TS', S: 'S', Š: 'S' };
+const ROLE_ALIASES = { SKV: 'SKV', SV: 'SKV', GV: 'GV', VŠ: 'GV', KS: 'KS', K: 'KS', KSP: 'KSP', KP: 'KSP', GS: 'GS', G: 'GS', GP: 'GSP', GSP: 'GSP', SG: 'SG', ŠG: 'SG', TS: 'TS', TŠ: 'TS', DR: 'DR', DRO: 'DR', S: 'S', Š: 'S' };
 
 // „kar. J. Jonaitis, KS“ → { rank, name, role? }
 function parseLine(line) {
@@ -171,8 +172,11 @@ export function Setup() {
         {step === 2 && (
           <div class="stack">
             <small>
-              Po vieną karį eilutėje. Pirmas – skyriaus vadas, antras ir trečias – grandžių vadai, kiti – šauliai. Rolę gali nurodyti po kablelio: <span class="mono">kar. J. Jonaitis, KS</span>
+              Po vieną karį eilutėje. Pirmas – skyriaus vadas, antras ir trečias – vyr. šauliai (grandžių vadai), kiti – šauliai. Pareigas gali nurodyti po kablelio: <span class="mono">kar. J. Jonaitis, K</span> (SV, VŠ, K, KP, G, GP, TŠ, ŠG, DRO, Š)
             </small>
+            <button class="btn-sm btn-ghost" style="align-self:flex-start" onClick={() => setTexts(Object.fromEntries(sq.map((u, i) => [u.id, texts[u.id] || demoSquadLines(i % 3)])))}>
+              <Icon name="book" size={16} /> Užpildyti pavyzdžiu (po 14 karių)
+            </button>
             {sq.map((u) => {
               const lines = (texts[u.id] || '').split('\n').map((l) => l.trim()).filter(Boolean);
               const plan = planSquad(u, teamsOf(pkg, u.id), lines);

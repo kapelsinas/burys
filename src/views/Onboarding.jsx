@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { getState, setState } from '../lib/store.js';
 import { newKey } from '../lib/crypto.js';
 import { newPackage, members, roleLabel, unitById } from '../lib/pkg.js';
+import { demoPackage } from '../lib/demo.js';
 import { detectGithub, rawUrl, parseInvite, fetchUpdate, importSealed, loginWithCode, inviteHash } from '../lib/sync.js';
 import { Field, Icon, Scanner, toast } from '../components/ui.jsx';
 import { InstallHint } from '../components/Install.jsx';
@@ -64,6 +65,13 @@ export function Welcome() {
     toast('Būrys sukurtas');
   };
 
+  const demo = () => {
+    const { pkg, bvId } = demoPackage();
+    setState({ pkg, key: newKey(), meId: bvId, gh: { owner: '', repo: '', branch: 'data', token: '' }, updateUrl: '', lastPublished: 0, lastSync: 0, remoteU: {}, sentU: {}, assetsUp: {}, local: { casualties: [], checks: {}, readNotices: [], drafts: {} }, settings: { ...getState().settings, setupDone: true } });
+    location.hash = '#/';
+    toast('Demo būrys įkeltas');
+  };
+
   const useLink = (txt) => {
     const inv = parseInvite(txt);
     if (!inv) return toast('Tai ne BŪRYS kvietimas');
@@ -90,6 +98,9 @@ export function Welcome() {
           </button>
           <button class="btn-block btn-ghost" onClick={() => setMode('code')}>
             <Icon name="key" /> Prisijungti kodu ir slaptažodžiu
+          </button>
+          <button class="btn-block btn-ghost" onClick={demo}>
+            <Icon name="users" /> Išbandyti su demo būriu
           </button>
           <small style="margin-top:4px">Kvietimą (nuorodą ar QR) gausi iš būrio vado.</small>
           <div style="margin-top:8px">
