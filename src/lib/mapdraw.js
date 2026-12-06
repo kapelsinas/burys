@@ -87,24 +87,50 @@ export function drawFeatures(group, features, onClick) {
     let layer;
     if (f.type === 'point') {
       layer = L.marker(f.coords[0], { icon: L.divIcon({ className: '', html: pointSvg(f.kind, 30), iconSize: [30, 30], iconAnchor: [15, 15] }) });
-      layer.bindTooltip(f.name, { permanent: true, direction: 'right', className: lblCls(f), offset: [12, 0] });
+      if (f.name) layer.bindTooltip(f.name, { permanent: true, direction: 'right', className: lblCls(f), offset: [12, 0] });
     } else if (f.type === 'line') {
       layer = L.featureGroup([L.polyline(f.coords, { color: '#fff', weight: lineStyle(f.kind).weight + 3, opacity: 0.55 }), L.polyline(f.coords, lineStyle(f.kind))]);
       const mid = f.coords[Math.floor((f.coords.length - 1) / 2)];
       const nxt = f.coords[Math.min(f.coords.length - 1, Math.floor((f.coords.length - 1) / 2) + 1)];
-      L.tooltip({ permanent: true, direction: 'center', className: lblCls(f) }).setLatLng([(mid[0] + nxt[0]) / 2, (mid[1] + nxt[1]) / 2]).setContent(f.name).addTo(layer);
+      if (f.name) L.tooltip({ permanent: true, direction: 'center', className: lblCls(f) }).setLatLng([(mid[0] + nxt[0]) / 2, (mid[1] + nxt[1]) / 2]).setContent(f.name).addTo(layer);
       if (kindOf(f.kind).arrow) arrowHead(f.coords, f.kind)?.addTo(layer);
     } else {
       layer = L.polygon(f.coords, areaStyle(f.kind));
-      layer.bindTooltip(f.name, { permanent: true, direction: 'center', className: lblCls(f) });
+      if (f.name) layer.bindTooltip(f.name, { permanent: true, direction: 'center', className: lblCls(f) });
     }
     if (onClick) layer.on('click', (e) => onClick(f, e));
     layer.addTo(group);
   }
 }
 
+// Paveikslėlis, kurį galima pasukti apie jo centrą (savi žemėlapiai)
+export const RotImage = L.ImageOverlay.extend({
+  setAngle(a) {
+    this.options.angle = a;
+    this._rot();
+    return this;
+  },
+  _reset() {
+    L.ImageOverlay.prototype._reset.call(this);
+    this._rot();
+  },
+  _animateZoom(e) {
+    L.ImageOverlay.prototype._animateZoom.call(this, e);
+    this._rot();
+  },
+  _rot() {
+    const img = this._image;
+    if (!img) return;
+    const t = (img.style.transform || '').replace(/ translate\([^)]*\) rotate\([^)]*\) translate\([^)]*\)$/, '');
+    const a = this.options.angle || 0;
+    const w = parseFloat(img.style.width) / 2 || 0;
+    const h = parseFloat(img.style.height) / 2 || 0;
+    img.style.transform = a ? `${t} translate(${w}px, ${h}px) rotate(${a}deg) translate(${-w}px, ${-h}px)` : t;
+  }
+});
+
 // Įkelia savus žemėlapius; grąžina valymo funkciją
-export function drawOverlays(group, overlays, prefs) {
+export function drawOverlays(group, overlays, prefs, onClick) {
   let alive = true;
   const urls = [];
   (async () => {
@@ -116,7 +142,9 @@ export function drawOverlays(group, overlays, prefs) {
       if (!blob) continue;
       const url = URL.createObjectURL(blob);
       urls.push(url);
-      layers.push(L.imageOverlay(url, o.bounds, { opacity: p.op, interactive: false }));
+      const l = new RotImage(url, o.bounds, { opacity: p.op, interactive: !!onClick, angle: o.rot || 0 });
+      if (onClick) l.on('click', (e) => onClick(o, e));
+      layers.push(l);
     }
     if (!alive) return;
     group.clearLayers();

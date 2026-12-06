@@ -30,6 +30,8 @@ Sukūrus būrį atsidaro vedlys: būrio pavadinimas ir skyrių skaičius → BVP
 - Visi mato BV žemėlapį. Kiekvienas gali pridėti savo žymes: „Tik man“ (lieka telefone), SKV – ir „Mano skyriui“ (matys visi), BV – „Visam būriui“.
 - **Operacijos blokas:** BV Sluoksniuose pažymi reikalingus 1 km kvadratus (gali „Užpildyti stačiakampį“). Visiems žemėlapis atsidaro ties bloku, už jo – patamsinta. Kiekvienas gali bloką parsisiųsti naudoti be interneto (iki 16 priartinimo, lėtai – pagal nemokamų žemėlapių taisykles).
 
+- **Perkelti, sukti, keisti dydį:** bakstelk ženklą → „Perkelti, sukti“ (savas žemėlapis – bakstelk jį arba Sluoksniuose ✥). Tempk geltoną rankenėlę – perkelti, baltą – sukti ir didinti/mažinti; tikslesniam – mygtukai po 5° ir 10 %, „Į kryžiuką“. Savas žemėlapis (skaidrė, nuotrauka) taip sulyginamas su tikru žemėlapiu.
+
 ## Keistis šalia be interneto
 
 „Daugiau → Keistis šalia“: animuotas QR (veikia tarp iPhone ir Android) arba failas per Quick Share / Bluetooth / AirDrop. Jei gavusiojo telefone kas nors naujesnio, jo QR atsiranda pats – lieka naujausia kiekvienos dalies versija. Tiesioginio Bluetooth ryšio naršyklės programėlės neleidžia. Turintiems skelbimo raktą pakeitimai paskelbiami automatiškai, kai yra internetas.

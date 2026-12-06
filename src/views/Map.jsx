@@ -8,7 +8,8 @@ import { randomId } from '../lib/crypto.js';
 import { KINDS, LAYERS, kindsOf, kindOf, normKind, pointSvg, lineStyle, areaStyle, arrowHead, lineLength, areaHa } from '../lib/symbols.js';
 import { getAsset, putAsset, delAsset, prepareImage, overlaysOf, sealAsset, fetchMissingAssets, onAssetsChanged } from '../lib/assets.js';
 import { shareFile, copyText } from '../lib/sync.js';
-import { BASES, savedBase, setBaseLayer, normalizeFeature, featureCenter, drawFeatures, drawOverlays, meIcon, useGeo, declutter } from '../lib/mapdraw.js';
+import { BASES, savedBase, setBaseLayer, normalizeFeature, featureCenter, drawFeatures, drawOverlays, meIcon, useGeo, declutter, RotImage } from '../lib/mapdraw.js';
+import { IDENT, featureBase, overlayBase, featureCoords, overlayGeom, overlayCorners, handleLL, centerLL, dragRotate, handleIcon } from '../lib/transform.js';
 import { drawGrid, fmtCoord, COORD_FMTS } from '../lib/mapgrid.js';
 import { PacksSheet, drawPacks } from '../components/Packs.jsx';
 import { allMarks, targetsFor, canEditMark, saveMark, deleteMark, srcGroup, SRC_GROUPS } from '../lib/marks.js';
@@ -19,6 +20,13 @@ const GEOM_LABEL = { point: 'Taškas', line: 'Linija', area: 'Zona' };
 const normalize = normalizeFeature;
 const center = featureCenter;
 const coordsToText = (coords) => coords.map((c) => toMGRS(c[0], c[1])).join('\n');
+const ovPref = (s, id) => ({ on: true, op: 0.85, ...(s.settings.overlays?.[id] || {}) });
+const setOvPref = (id, patch) => {
+  const st = getState().settings;
+  setState({ settings: { ...st, overlays: { ...(st.overlays || {}), [id]: { on: true, op: 0.85, ...(st.overlays?.[id] || {}), ...patch } } } });
+};
+const SVG_MOVE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg>';
+const SVG_ROT = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>';
 
 
 function Sym({ kind, size = 26 }) {
@@ -134,7 +142,7 @@ function FeatureForm({ initial, ctx, onDraw, onClose }) {
   );
 }
 
-function FeatureSheet({ f, myPos, editable, onEdit, onClose }) {
+function FeatureSheet({ f, myPos, editable, onEdit, onMove, onClose }) {
   const k = kindOf(f.kind);
   return (
     <Sheet title={f.name} onClose={onClose}>
@@ -167,6 +175,9 @@ function FeatureSheet({ f, myPos, editable, onEdit, onClose }) {
           <div class="btn-row">
             <button onClick={onEdit}>
               <Icon name="edit" /> Redaguoti
+            </button>
+            <button onClick={onMove}>
+              <Icon name={f.type === 'point' ? 'move' : 'rotate'} /> {f.type === 'point' ? 'Perkelti' : 'Perkelti, sukti'}
             </button>
             <button
               class="btn-danger"
@@ -302,6 +313,33 @@ function OverlayUpload({ ctx, onClose }) {
 }
 
 // ---------- operacijos blokas ----------
+function OverlaySheet({ o, editable, onAdjust, onClose }) {
+  const s = useStore();
+  const p = ovPref(s, o.id);
+  return (
+    <Sheet title={o.name} onClose={onClose}>
+      <div class="stack">
+        <small>Savas žemėlapis{o.rot ? ` · pasuktas ${o.rot > 0 ? '+' : ''}${o.rot}°` : ''}</small>
+        <label class="row" style="font-size:14px">
+          Permatomumas
+          <input type="range" class="grow" min="0.2" max="1" step="0.05" value={p.op} onInput={(e) => setOvPref(o.id, { op: +e.currentTarget.value })} style="min-height:0;padding:0" />
+        </label>
+        <div class="btn-row">
+          <button onClick={() => (setOvPref(o.id, { on: false }), onClose(), toast('Paslėpta. Vėl įjungti – Sluoksniai'))}>
+            <Icon name="x" /> Paslėpti
+          </button>
+          {editable && (
+            <button class="btn-primary" onClick={onAdjust}>
+              <Icon name="move" /> Perkelti, sukti, dydis
+            </button>
+          )}
+        </div>
+        {editable && <small>Tinka, kai nuotrauka ar skaidrė nesutampa su tikru žemėlapiu – sulygink pagal kelius ir tinklelį.</small>}
+      </div>
+    </Sheet>
+  );
+}
+
 function BlockCard({ base, onEdit }) {
   const s = useStore();
   const sq = s.pkg.sections.map.data.block?.squares || [];
@@ -375,7 +413,7 @@ function BlockCard({ base, onEdit }) {
   );
 }
 
-function LayersSheet({ base, setBase, features, overlays, prefs, editable, onUpload, onBlockEdit, onClose }) {
+function LayersSheet({ base, setBase, features, overlays, prefs, editable, onUpload, onBlockEdit, onAdjust, onClose }) {
   const s = useStore();
   const srcOff = s.settings.mapSrcOff || [];
   const off = s.settings.mapLayersOff || [];
@@ -431,6 +469,11 @@ function LayersSheet({ base, setBase, features, overlays, prefs, editable, onUpl
                     {have[o.id] && (
                       <button class="icon-btn" aria-label="Siųsti failu" onClick={async () => shareFile(await sealAsset(o), `${o.name.replace(/[^\wąčęėįšųūž]+/gi, '_')}.burys`)}>
                         <Icon name="share" size={18} />
+                      </button>
+                    )}
+                    {editable && have[o.id] && (
+                      <button class="icon-btn" aria-label="Perkelti, sukti" onClick={() => onAdjust(o)}>
+                        <Icon name="move" size={18} />
                       </button>
                     )}
                     {editable && (
@@ -508,6 +551,7 @@ export function MapView() {
   const off = s.settings.mapLayersOff || [];
   const prefs = s.settings.overlays || {};
   const visible = features.filter((f) => !off.includes(f.layer) && !srcOff.includes(srcGroup(f.src)));
+  const isTf = (f) => tf?.type === 'feat' && f.id === tf.item.id && f.src === tf.item.src;
 
   const el = useRef();
   const mapRef = useRef();
@@ -533,6 +577,13 @@ export function MapView() {
   const [assetTick, setAssetTick] = useState(0);
   const drawState = useRef(null);
   drawState.current = draw;
+  const [ovSel, setOvSel] = useState(null);
+  const [tf, setTf] = useState(null); // { type: 'feat' | 'ov', item, key }
+  const [tfP, setTfP] = useState(IDENT);
+  const tfRef = useRef(null);
+  tfRef.current = tf;
+  const tfApi = useRef(null);
+  const tfGroup = useRef();
 
   useEffect(() => onAssetsChanged(() => setAssetTick((x) => x + 1)), []);
   useEffect(() => {
@@ -550,6 +601,7 @@ export function MapView() {
     featRef.current = L.layerGroup().addTo(map);
     packRef.current = L.layerGroup().addTo(map);
     drawRef.current = L.layerGroup().addTo(map);
+    tfGroup.current = L.layerGroup().addTo(map);
     const pts = (features.length ? features.flatMap((f) => f.coords) : overlays.flatMap((o) => o.bounds)).map((c) => ({ lat: c[0], lon: c[1] }));
     const bb = bboxOf(pts);
     const blb = block.length && blockBounds(block);
@@ -565,6 +617,7 @@ export function MapView() {
     map.on('moveend', upd);
     map.on('zoomend moveend', () => requestAnimationFrame(() => el.current && declutter(el.current)));
     map.on('click', (e) => {
+      if (tfRef.current) return;
       const be = blockState.current;
       if (be) {
         if (map.getZoom() < 11) return toast('Priartink – kvadratai 1 km');
@@ -592,17 +645,97 @@ export function MapView() {
   }, [base]);
 
   // savi žemėlapiai
-  useEffect(() => drawOverlays(ovRef.current, overlays, prefs), [JSON.stringify(overlays), JSON.stringify(prefs), assetTick]);
+  useEffect(
+    () =>
+      drawOverlays(ovRef.current, overlays.filter((o) => !(tf?.type === 'ov' && tf.item.id === o.id)), prefs, (o, e) => {
+        if (drawState.current || blockState.current || tfRef.current) return;
+        L.DomEvent.stopPropagation(e);
+        setOvSel(o);
+      }),
+    [JSON.stringify(overlays), JSON.stringify(prefs), assetTick, tf?.key]
+  );
 
   // ženklai
   useEffect(() => {
-    drawFeatures(featRef.current, visible, (f, e) => {
-      if (drawState.current) return;
+    drawFeatures(featRef.current, visible.filter((f) => !isTf(f)), (f, e) => {
+      if (drawState.current || tfRef.current) return;
       L.DomEvent.stopPropagation(e);
       setSel(f);
     });
     requestAnimationFrame(() => el.current && declutter(el.current));
-  }, [JSON.stringify(visible)]);
+  }, [JSON.stringify(visible), tf?.key]);
+
+  // perkėlimas / pasukimas / dydis
+  useEffect(() => {
+    const g = tfGroup.current;
+    g.clearLayers();
+    tfApi.current = null;
+    if (!tf) return;
+    const map = mapRef.current;
+    const isOv = tf.type === 'ov';
+    const base = isOv ? overlayBase(map, tf.item.bounds, tf.item.rot || 0) : featureBase(map, tf.item.coords);
+    let p = { ...IDENT };
+    let img = null;
+    let url = null;
+    let alive = true;
+    const shape = L.layerGroup().addTo(g);
+    const outline = isOv ? L.polygon(overlayCorners(map, base, p), { color: '#ffd400', weight: 2, dashArray: '6 4', fill: false, interactive: false }).addTo(g) : null;
+    const mv = L.marker(centerLL(map, base, p), { draggable: true, icon: handleIcon('move', SVG_MOVE), zIndexOffset: 2000, keyboard: false }).addTo(g);
+    const rh = !isOv && tf.item.type === 'point' ? null : L.marker(handleLL(map, base, p), { draggable: true, icon: handleIcon('rot', SVG_ROT), zIndexOffset: 2000, keyboard: false }).addTo(g);
+    const render = (skip) => {
+      if (!isOv) drawFeatures(shape, [{ ...tf.item, name: '', coords: featureCoords(map, base, p) }]);
+      else {
+        if (img) {
+          const gm = overlayGeom(map, base, p);
+          img.setBounds(L.latLngBounds(gm.bounds));
+          img.setAngle(gm.rot);
+        }
+        outline.setLatLngs(overlayCorners(map, base, p));
+      }
+      if (skip !== mv) mv.setLatLng(centerLL(map, base, p));
+      if (rh && skip !== rh) rh.setLatLng(handleLL(map, base, p));
+    };
+    if (isOv)
+      getAsset(tf.item.id).then((b) => {
+        if (!b || !alive) return;
+        url = URL.createObjectURL(b);
+        img = new RotImage(url, tf.item.bounds, { opacity: Math.min(0.75, ovPref(getState(), tf.item.id).op), angle: tf.item.rot || 0, interactive: false }).addTo(shape);
+        render();
+      });
+    let raf = 0;
+    const schedule = (skip) => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => (render(skip), setTfP(p)));
+    };
+    mv.on('drag', () => {
+      const c = map.project(mv.getLatLng(), base.z0);
+      p = { ...p, dx: c.x - base.c0.x, dy: c.y - base.c0.y };
+      schedule(mv);
+    });
+    let st = null;
+    rh?.on('dragstart', () => (st = { p: { ...p }, px: map.project(rh.getLatLng(), base.z0) }));
+    rh?.on('drag', () => {
+      p = dragRotate(map, base, st.p, st.px, rh.getLatLng());
+      schedule(rh);
+    });
+    [mv, rh].forEach((h) => h?.on('dragend', () => (render(), setTfP(p))));
+    tfApi.current = {
+      base,
+      get: () => p,
+      set: (fn) => {
+        p = fn(p);
+        render();
+        setTfP(p);
+      }
+    };
+    render();
+    return () => {
+      alive = false;
+      cancelAnimationFrame(raf);
+      g.clearLayers();
+      if (url) setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+  }, [tf?.key]);
 
   // piešimo peržiūra
   useEffect(() => {
@@ -652,6 +785,39 @@ export function MapView() {
   const newForm = () => ({ id: null, src: targetsFor(s)[0].value, name: '', kind: 'OBJ', layer: KINDS.OBJ.layer, coordText: toMGRS(ctr.lat, ctr.lng), note: '' });
   const editForm = (f) => ({ id: f.id, src: f.src, name: f.name, kind: f.kind, layer: f.layer, coordText: coordsToText(f.coords), note: f.note || '' });
   const drawGeom = draw ? KINDS[draw.form.kind].geom : null;
+  const startTf = (type, item) => {
+    const map = mapRef.current;
+    setSel(null);
+    setOvSel(null);
+    setSheet(null);
+    const go = () => {
+      map.stop();
+      if (type === 'ov') map.fitBounds(item.bounds, { padding: [70, 70], animate: false });
+      else if (item.type === 'point') map.setView(item.coords[0], Math.max(map.getZoom(), 15), { animate: false });
+      else map.fitBounds(item.coords, { padding: [90, 90], maxZoom: 17, animate: false });
+      setTfP(IDENT);
+      setTf({ type, item, key: Date.now() });
+    };
+    // jei žemėlapis dar priartėja (animacija), Leaflet naują vaizdą ignoruotų – palaukiam
+    if (map._animatingZoom) map.once('zoomend', () => setTimeout(go));
+    else go();
+  };
+  const tfStep = (fn) => tfApi.current?.set(fn);
+  const saveTf = () => {
+    const api = tfApi.current;
+    if (!api) return;
+    const p = api.get();
+    const map = mapRef.current;
+    if (tf.type === 'feat') saveMark(tf.item.src, { ...tf.item, coords: featureCoords(map, api.base, p) });
+    else {
+      const gm = overlayGeom(map, api.base, p);
+      editSection('map', (m) => ({ ...m, overlays: (m.overlays || []).map((x) => (x.id === tf.item.id ? { ...x, ...gm } : x)) }));
+    }
+    toast('Išsaugota');
+    setTf(null);
+  };
+  const tfPoint = tf?.type === 'feat' && tf.item.type === 'point';
+  const tfCenter = tf && tfApi.current ? centerLL(mapRef.current, tfApi.current.base, tfP) : null;
   const finishDraw = () => {
     const text = coordsToText(draw.pts);
     setForm({ ...draw.form, coordText: text || draw.form.coordText });
@@ -678,7 +844,7 @@ export function MapView() {
           {pos && !draw ? `Mano vieta · ±${Math.round(pos.acc)} m` : draw ? `Žymima: ${KINDS[draw.form.kind].label}` : err || 'Kryžiukas'} · {COORD_FMTS[s.settings.coordFmt || 'mgrs']}
         </small>
       </button>
-      {!draw && !blockEdit && (
+      {!draw && !blockEdit && !tf && (
         <div class="map-tools">
           <button class={gps ? 'btn-primary' : ''} aria-label="GPS" onClick={() => (gps && pos ? mapRef.current.setView([pos.lat, pos.lon], Math.max(mapRef.current.getZoom(), 15)) : setGps(!gps))}>
             <Icon name="gps" />
@@ -726,6 +892,62 @@ export function MapView() {
           </div>
         </div>
       )}
+      {tf && (
+        <div class="draw-bar">
+          <div class="row between" style="margin-bottom:4px">
+            <b class="grow" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{tf.item.name}</b>
+            {!tfPoint && (
+              <small class="mono">
+                {tfP.ang > 0 ? '+' : ''}
+                {Math.round(tfP.ang)}° · {Math.round(tfP.sc * 100)}%
+              </small>
+            )}
+          </div>
+          <small style="display:block;margin-bottom:8px">
+            {tfPoint ? 'Tempk rankenėlę ✥ arba pastumk žemėlapį ir spausk „Į kryžiuką“.' : 'Tempk ✥ – perkelti. Tempk ↻ – sukti ir keisti dydį.'}
+            {tfCenter && tfPoint ? <span class="mono"> {toMGRS(tfCenter.lat, tfCenter.lng)}</span> : null}
+          </small>
+          {!tfPoint && (
+            <div class="btn-row tf-steps" style="margin-bottom:8px">
+              <button class="btn-sm" aria-label="Pasukti prieš laikrodžio rodyklę" onClick={() => tfStep((p) => ({ ...p, ang: p.ang - 5 }))}>
+                ↺ 5°
+              </button>
+              <button class="btn-sm" aria-label="Pasukti pagal laikrodžio rodyklę" onClick={() => tfStep((p) => ({ ...p, ang: p.ang + 5 }))}>
+                ↻ 5°
+              </button>
+              <button class="btn-sm" aria-label="Mažinti" onClick={() => tfStep((p) => ({ ...p, sc: Math.max(0.05, p.sc / 1.1) }))}>
+                −
+              </button>
+              <button class="btn-sm" aria-label="Didinti" onClick={() => tfStep((p) => ({ ...p, sc: Math.min(20, p.sc * 1.1) }))}>
+                +
+              </button>
+            </div>
+          )}
+          <div class="btn-row">
+            <button
+              class="btn-sm"
+              onClick={() => {
+                const api = tfApi.current;
+                const map = mapRef.current;
+                if (!api) return;
+                const c = map.project(map.getCenter(), api.base.z0);
+                tfStep((p) => ({ ...p, dx: c.x - api.base.c0.x, dy: c.y - api.base.c0.y }));
+              }}
+            >
+              <Icon name="target" size={16} /> Į kryžiuką
+            </button>
+            <button class="btn-sm" onClick={() => tfStep(() => ({ ...IDENT }))}>
+              Iš naujo
+            </button>
+            <button class="btn-sm" onClick={() => setTf(null)}>
+              Atšaukti
+            </button>
+            <button class="btn-sm btn-primary" onClick={saveTf}>
+              Išsaugoti
+            </button>
+          </div>
+        </div>
+      )}
       {draw && (
         <div class="draw-bar">
           <div class="row between" style="margin-bottom:8px">
@@ -751,7 +973,8 @@ export function MapView() {
         </div>
       )}
 
-      {sel && !form && <FeatureSheet f={sel} myPos={pos} editable={canEditMark(s, sel)} onEdit={() => (setForm(editForm(sel)), setSel(null))} onClose={() => setSel(null)} />}
+      {sel && !form && <FeatureSheet f={sel} myPos={pos} editable={canEditMark(s, sel)} onEdit={() => (setForm(editForm(sel)), setSel(null))} onMove={() => startTf('feat', sel)} onClose={() => setSel(null)} />}
+      {ovSel && !tf && <OverlaySheet o={ovSel} editable={editable} onAdjust={() => startTf('ov', ovSel)} onClose={() => setOvSel(null)} />}
       {form && (
         <FeatureForm
           initial={form}
@@ -772,7 +995,7 @@ export function MapView() {
         />
       )}
       {sheet === 'packs' && <PacksSheet ctx={ctx} onGoto={(p) => mapRef.current.setView([p.lat, p.lon], Math.max(mapRef.current.getZoom(), 15))} onClose={() => setSheet(null)} />}
-      {sheet === 'layers' && <LayersSheet base={base} setBase={setBase} features={features} overlays={overlays} prefs={prefs} editable={editable} onUpload={() => setSheet('upload')} onBlockEdit={() => (setSheet(null), setBlockEdit([...block]), mapRef.current.getZoom() < 12 && mapRef.current.setZoom(13))} onClose={() => setSheet(null)} />}
+      {sheet === 'layers' && <LayersSheet base={base} setBase={setBase} features={features} overlays={overlays} prefs={prefs} editable={editable} onUpload={() => setSheet('upload')} onBlockEdit={() => (setSheet(null), setBlockEdit([...block]), mapRef.current.getZoom() < 12 && mapRef.current.setZoom(13))} onAdjust={(o) => startTf('ov', o)} onClose={() => setSheet(null)} />}
       {sheet === 'upload' && (
         <OverlayUpload
           ctx={ctx}

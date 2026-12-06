@@ -386,3 +386,9 @@ button.map-info { display: block; text-align: left; font: inherit; color: var(--
 .nato-i b { font-size: 18px; color: var(--accent); grid-row: span 2; }
 .nato-i span { font-weight: 800; letter-spacing: 0.04em; }
 .nato-i small { color: var(--muted); }
+
+/* Perkėlimo / pasukimo rankenėlės */
+.tf-handle { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #ffd400; color: #111; border: 3px solid #111; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); touch-action: none; }
+.tf-handle.move { background: rgba(255, 212, 0, 0.9); }
+.tf-handle.rot { background: #fff; }
+.tf-steps button { flex: 1; font-weight: 800; }
