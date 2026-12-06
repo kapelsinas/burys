@@ -41,7 +41,7 @@ export const spellReport = (text) => String(text).split('\n').map(spellLine).joi
 // Procedūriniai žodžiai: [lietuviškai, angliškai (NATO ACP 125), reikšmė]
 export const PROWORDS = [
   ['AŠ', 'THIS IS', 'Po jo – tavo šaukinys (A1, aš B2…)'],
-  ['PRIIMK', 'OVER', 'Baigiau kalbėti, laukiu atsakymo'],
+  ['KLAUSAU', 'OVER', 'Baigiau kalbėti, laukiu atsakymo'],
   ['BAIGIAU', 'OUT', 'Pokalbis baigtas, atsakymo nereikia'],
   ['SUPRATAU', 'ROGER', 'Gavau ir supratau'],
   ['VYKDYSIU', 'WILCO', 'Supratau ir vykdysiu'],

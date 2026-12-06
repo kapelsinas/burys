@@ -31,7 +31,7 @@ function useDraft(type, init) {
   return [d, set, reset];
 }
 
-// Balsu: kreipinys → atsakymas → tekstas po 3 eilutes su „Pertrauka“ → „Priimk“ → gavėjas: „Supratau, baigiau“. Kodai – NATO abėcėle.
+// Balsu: kreipinys → atsakymas → tekstas po 3 eilutes su „Pertrauka“ → „Klausau“ → gavėjas: „Supratau, baigiau“. Kodai – NATO abėcėle.
 function voiceOf(text, to, from, name) {
   const body = text.split('\n').slice(1).filter((l) => l.trim());
   const chunks = [];
@@ -39,9 +39,9 @@ function voiceOf(text, to, from, name) {
   const T = to || '…';
   const F = from || '…';
   return [
-    `Tu: „${T}, aš ${F}, turiu ${name}, priimk.“`,
-    `${T}: „${F}, aš ${T}, priimk.“`,
-    ...chunks.map((c, i) => `Tu: „${c.map(spellLine).join('. ')}. ${i === chunks.length - 1 ? 'Priimk.' : 'Pertrauka.'}“`),
+    `Tu: „${T}, aš ${F}, turiu ${name}, klausau.“`,
+    `${T}: „${F}, aš ${T}, klausau.“`,
+    ...chunks.map((c, i) => `Tu: „${c.map(spellLine).join('. ')}. ${i === chunks.length - 1 ? 'Klausau.' : 'Pertrauka.'}“`),
     `${T}: „Aš ${T}, supratau, baigiau.“`
   ].join('\n');
 }
@@ -78,9 +78,9 @@ function Output({ text, onReset, to, from, name, voice, voiceSub }) {
         )}
       </div>
       {v && (
-        <Collapse title="Kaip perduoti balsu" sub={voiceSub || 'Kam – aš (šaukinys) – tekstas – „Priimk“'}>
+        <Collapse title="Kaip perduoti balsu" sub={voiceSub || 'Kam – aš (šaukinys) – tekstas – „Klausau“'}>
           <div class="output">{v}</div>
-          <small style="display:block;margin-top:6px">„Priimk“ – lauki atsakymo. „Baigiau“ – pokalbis baigtas. Kartu jų nesakyk. Daugiau – Žodynas → Radijo procedūra.</small>
+          <small style="display:block;margin-top:6px">„Klausau“ – lauki atsakymo. „Baigiau“ – pokalbis baigtas. Kartu jų nesakyk. Daugiau – Žodynas → Radijo procedūra.</small>
         </Collapse>
       )}
     </div>
@@ -260,7 +260,7 @@ function Medevac({ me }) {
     `8 – ${compact(d.l8)}`,
     `9 – ${d.l9}`
   ].join('\n');
-  const voice = `Tu: „${d.to}, aš ${d.from}, turiu MEDEVAC, priimk.“\n${d.to}: „${d.from}, aš ${d.to}, priimk.“\nTu: „Pirma – ${d.l1}. Antra – ${d.l2}. Trečia – ${radio(d.l3)}. Ketvirta – ${d.l4.map((x) => PHON[x]).join(', ')}. Penkta – ${radio(d.l5)}. Pertrauka.“\nTu: „Šešta – ${PHON[d.l6]}. Septinta – ${PHON[d.l7]}. Aštunta – ${radio(d.l8)}. Devinta – ${PHON[d.l9]}. Priimk.“\n${d.to}: „Aš ${d.to}, supratau, baigiau.“`;
+  const voice = `Tu: „${d.to}, aš ${d.from}, turiu MEDEVAC, klausau.“\n${d.to}: „${d.from}, aš ${d.to}, klausau.“\nTu: „Pirma – ${d.l1}. Antra – ${d.l2}. Trečia – ${radio(d.l3)}. Ketvirta – ${d.l4.map((x) => PHON[x]).join(', ')}. Penkta – ${radio(d.l5)}. Pertrauka.“\nTu: „Šešta – ${PHON[d.l6]}. Septinta – ${PHON[d.l7]}. Aštunta – ${radio(d.l8)}. Devinta – ${PHON[d.l9]}. Klausau.“\n${d.to}: „Aš ${d.to}, supratau, baigiau.“`;
   const Counts = ({ line, opts }) => (
     <div class="stack tight">
       {opts.map(([k, l]) => (

@@ -34,16 +34,16 @@ export function RadioGuide() {
             <b>Tekstas</b>
           </li>
           <li>
-            <b>Priimk</b> – lauki atsakymo, arba <b>Baigiau</b> – pokalbis baigtas
+            <b>Klausau</b> – lauki atsakymo, arba <b>Baigiau</b> – pokalbis baigtas
           </li>
         </ol>
-        <small>„Priimk“ ir „Baigiau“ kartu nesakomi. Pokalbį baigia pradėjusysis arba aukštesnė stotis.</small>
+        <small>„Klausau“ ir „Baigiau“ kartu nesakomi. Pokalbį baigia pradėjusysis arba aukštesnė stotis.</small>
       </div>
       <div class="card">
         <div class="kicker" style="margin-bottom:6px">Pavyzdys</div>
-        <div class="output">{`Tu: „A1, aš B2, priimk.“
-A1: „B2, aš A1, priimk.“
-Tu: „A1, aš B2, užėmėme poziciją, priimk.“
+        <div class="output">{`Tu: „A1, aš B2, klausau.“
+A1: „B2, aš A1, klausau.“
+Tu: „A1, aš B2, užėmėme poziciją, klausau.“
 A1: „Aš A1, supratau, baigiau.“`}</div>
       </div>
       <div>
