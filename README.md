@@ -32,6 +32,17 @@ Sukūrus būrį atsidaro vedlys: būrio pavadinimas ir skyrių skaičius → BVP
 
 - **Perkelti, sukti, keisti dydį:** bakstelk ženklą → „Perkelti, sukti“ (savas žemėlapis – bakstelk jį arba Sluoksniuose ✥). Tempk geltoną rankenėlę – perkelti, baltą – sukti ir didinti/mažinti; tikslesniam – mygtukai po 5° ir 10 %, „Į kryžiuką“. Savas žemėlapis (skaidrė, nuotrauka) taip sulyginamas su tikru žemėlapiu.
 
+## Vadavietė (Daugiau → Vadavietė)
+
+- **Lauke:** „Išeina“ – kas eina (skyriai ar kariai), šaukinys, 5 punktų planas (G – kur, O – kas, T – grįš iki, W – jei negrįžta, A – veiksmai susidūrus), ryšio patikros dažnis. Kortelė rodo, kiek liko; vėluojant – raudona, laikas patikrai – geltona. Mygtukai „Ryšys“, „+30 min“, „Grįžo“ (su skaičiumi – trūkstant įspėja).
+- **Žurnalas:** viskas su laiku – išėjimai, patikros, grįžimai įrašomi patys, plius greiti įrašai. Iš raporto – „Į žurnalą“. Žurnalą galima išsiųsti tekstu.
+- **Budėjimas:** grafikas per kelias sekundes (pradžia, pamaina, kiek žmonių, iš kurių skyrių; išėję neįtraukiami). Kiekvienas mato savo laiką pradžios ekrane.
+- Įrašus veda BV, BVP, ryšininkas, SKV ir GV – kiekvienas savo dalyje, todėl sinchronizuojant niekas nedingsta. Kiti mato.
+
+## Pradžios ekranas
+
+Tik tai, kas svarbu dabar: įspėjimai (vėluojanti grupė, tavo budėjimas, esi išėjęs, nauji pranešimai), laikas, kitas laikas, kiek lauke, slaptažodis, dabartinė fazė ir tavo užduotis, greiti veiksmai pagal pareigas.
+
 ## Keistis šalia be interneto
 
 „Daugiau → Keistis šalia“: animuotas QR (veikia tarp iPhone ir Android) arba failas per Quick Share / Bluetooth / AirDrop. Jei gavusiojo telefone kas nors naujesnio, jo QR atsiranda pats – lieka naujausia kiekvienos dalies versija. Tiesioginio Bluetooth ryšio naršyklės programėlės neleidžia. Turintiems skelbimo raktą pakeitimai paskelbiami automatiškai, kai yra internetas.

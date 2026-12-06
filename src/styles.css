@@ -394,3 +394,35 @@ button.map-info { display: block; text-align: left; font: inherit; color: var(--
 .tf-steps button { flex: 1; font-weight: 800; }
 
 .radio-steps { margin: 0 0 8px; padding-left: 22px; display: grid; gap: 4px; }
+
+/* Vadavietė */
+.pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; margin-top: 4px; }
+.pick { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface2); font-size: 14px; min-height: 40px; }
+.pick.on { border-color: var(--accent); }
+.pick input { width: 18px; height: 18px; min-height: 0; flex: none; }
+.pick small { color: var(--muted); }
+.out-card.bad, .bad-card { border-color: var(--bad); box-shadow: inset 3px 0 0 var(--bad); }
+.out-card.warn { border-color: var(--warn); box-shadow: inset 3px 0 0 var(--warn); }
+.gotwa { margin-top: 6px; font-size: 14px; }
+.log { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.log-i { display: flex; gap: 10px; align-items: baseline; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 14px; background: var(--surface); }
+.log-i:last-child { border-bottom: 0; }
+.log-i .mono:first-child { font-weight: 800; }
+.log-i.accent { box-shadow: inset 3px 0 0 var(--accent); }
+.log-i.ok { box-shadow: inset 3px 0 0 var(--ok); }
+.log-i.warn { box-shadow: inset 3px 0 0 var(--warn); }
+.log-i.muted { color: var(--muted); }
+.li.shift { gap: 12px; text-align: left; width: 100%; }
+.li.shift.now { box-shadow: inset 3px 0 0 var(--accent); }
+.li.shift.mine .mono { color: var(--accent); }
+.li.shift.past { opacity: 0.5; }
+.alert { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); text-decoration: none; color: inherit; }
+.alert.bad { border-color: var(--bad); box-shadow: inset 3px 0 0 var(--bad); }
+.alert.warn { border-color: var(--warn); box-shadow: inset 3px 0 0 var(--warn); }
+.alert.accent { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.alert .grow small { display: block; }
+.status-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
+.status-row > * { padding: 10px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); text-decoration: none; color: inherit; min-width: 0; }
+.status-row .v { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quick { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+.quick .btn { flex: none; }

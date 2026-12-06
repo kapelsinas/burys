@@ -1,4 +1,5 @@
 import { useStore, setState, updateLocal } from '../lib/store.js';
+import { can } from '../lib/hooks.js';
 import { TopBar, SyncChip } from '../app.jsx';
 import { Card, Collapse, Icon, useNow, Empty } from '../components/ui.jsx';
 import { members, roleLabel, roleShort, unitById, squadOfMember, membersOfUnit, tasksFor, phaseNow, currentPassword, runningPassword, statusOf, personnelSummary } from '../lib/pkg.js';
@@ -7,9 +8,10 @@ import { InstallHint } from '../components/Install.jsx';
 import { PhotoThumb } from '../components/Photo.jsx';
 import { T } from '../components/Terms.jsx';
 import { DUTIES, CHECKLISTS, ROLES } from '../lib/templates.js';
-import { toDTG, hhmm, fmtCountdown, distance, bearing, toMils, fmtDist, toMGRS } from '../lib/geo.js';
+import { toDTG, hhmm, fmtCountdown } from '../lib/geo.js';
+import { cpData, canCp, myOut, guardNow, myShifts, OUT_TYPES } from '../lib/cp.js';
+import { dur } from './Cp.jsx';
 import { unpublishedSections } from '../lib/sync.js';
-import { ceColor } from '../lib/templates.js';
 
 const THEMES = ['dark', 'night', 'day'];
 const THEME_LABEL = { dark: 'Tamsus', night: 'Naktinis (raudonas)', day: 'Dienos' };
@@ -50,15 +52,12 @@ function Who({ pkg, m }) {
 export function Home({ me }) {
   const s = useStore();
   const now = useNow(15000);
+  const t = now.getTime();
   const pkg = s.pkg;
   const meta = pkg.sections.meta.data;
   const mission = pkg.sections.mission?.data;
   const comms = pkg.sections.comms?.data;
   const notices = pkg.sections.notices?.data || [];
-  const unread = notices.filter((n) => !s.local.readNotices.includes(n.id) && (n.to === 'all' || !n.to || n.to === squadOfMember(pkg, me)?.id || n.to === me?.unitId || n.to === me?.role));
-  const { list: times, next } = nextTimes(mission, now);
-  const pw = currentPassword(comms, now);
-  const run = runningPassword(comms, now);
 
   if (!me) {
     return (
@@ -77,10 +76,34 @@ export function Home({ me }) {
     );
   }
 
+  const unread = notices.filter((n) => !s.local.readNotices.includes(n.id) && (n.to === 'all' || !n.to || n.to === squadOfMember(pkg, me)?.id || n.to === me?.unitId || n.to === me?.role));
+  const { list: times, next } = nextTimes(mission, now);
+  const pw = currentPassword(comms, now);
+  const cp = cpData(pkg, t);
+  const isCp = canCp(s);
+  const out = myOut(cp, me.id);
+  const gN = guardNow(pkg, t);
+  const myG = myShifts(pkg, me.id, t)[0];
   const squad = squadOfMember(pkg, me);
   const myChecks = [...CHECKLISTS.ALL, ...(CHECKLISTS[me.role] || [])];
   const checks = s.local.checks || {};
   const pending = unpublishedSections();
+  const names = (x) => x.ids.map((id) => members(pkg).find((m) => m.id === id)?.name || '…').join(', ');
+
+  // Svarbiausia dabar: tik tai, kas reikalauja dėmesio
+  const alerts = [];
+  if (isCp) {
+    for (const o of cp.active.filter((o) => o.late)) alerts.push({ cls: 'bad', icon: 'flag', href: '#/vadaviete', title: `${o.cs || OUT_TYPES[o.type]} vėluoja ${dur(o.late)}`, sub: `Turėjo grįžti ${hhmm(o.until)}${o.w ? ' · W: ' + (o.w.length > 70 ? o.w.slice(0, 70) + '…' : o.w) : ''}` });
+    for (const o of cp.active.filter((o) => !o.late && o.ckLate)) alerts.push({ cls: 'warn', icon: 'radio', href: '#/vadaviete', title: `Ryšio patikra: ${o.cs || OUT_TYPES[o.type]}`, sub: `Paskutinis ryšys prieš ${dur(t - o.last)}` });
+  }
+  if (out) alerts.push({ cls: out.late ? 'bad' : 'accent', icon: 'flag', href: '#/vadaviete', title: `Esi išėjęs: ${out.cs || OUT_TYPES[out.type]} → ${out.dest}`, sub: out.late ? `Vėluoji ${dur(out.late)} – susisiek su vadaviete!` : `Grįžti iki ${hhmm(out.until)} (liko ${dur(out.until - t)})` });
+  if (myG) {
+    const nowG = myG.from <= t;
+    if (nowG || myG.from - t < 6 * 3600e3) alerts.push({ cls: nowG ? 'accent' : '', icon: 'bell', href: '#/vadaviete/budejimas', title: nowG ? `Budi DABAR iki ${hhmm(myG.to)}` : `Tavo budėjimas ${hhmm(myG.from)}–${hhmm(myG.to)}`, sub: nowG ? myG.post || 'Pasibaigus – pažadink pamainą' : `${fmtCountdown(myG.from - t)}${myG.post ? ' · ' + myG.post : ''}` });
+  }
+  if (unread.length) alerts.push({ cls: 'warn', icon: 'bell', href: '#/pranesimai', title: `Nauji pranešimai: ${unread.length}`, sub: unread[0].text.slice(0, 90) });
+  if (me.role === 'BV' && !s.settings.setupDone) alerts.push({ cls: 'accent', icon: 'users', href: '#/pradzia', title: 'Paruošk būrį', sub: 'Skyriai, kariai, užduotis ir kvietimai – 5 žingsniai' });
+  if (pending.length && (me.role === 'BV' || can('members:' + (squad?.id || ''), s) || isCp)) alerts.push({ cls: '', icon: 'upload', href: '#/sinchronizacija', title: s.gh.token ? `Nepaskelbta: ${pending.length}` : `Neišsiųsta BV: ${pending.length}`, sub: s.gh.token ? 'Paskelbs automatiškai, kai bus internetas' : 'Išsiųsk per „Keistis šalia“ arba skelbimą' });
 
   return (
     <>
@@ -94,57 +117,57 @@ export function Home({ me }) {
           </>
         }
       />
-      <main class="page">
+      <main class="page stack">
         <InstallHint />
-        {unread.length > 0 && (
-          <a href="#/pranesimai" class="card accent" style="display:block;text-decoration:none;color:inherit;margin-bottom:12px">
-            <div class="row">
-              <Icon name="bell" />
-              <div class="grow">
-                <div class="kicker">Nauji pranešimai: {unread.length}</div>
-                <div style="font-weight:700">{unread[0].text.slice(0, 120)}</div>
-              </div>
-            </div>
-          </a>
-        )}
 
-        {me.role === 'BV' && !s.settings.setupDone && (
-          <a href="#/pradzia" class="card accent" style="display:block;text-decoration:none;color:inherit;margin-bottom:12px">
-            <div class="row">
-              <Icon name="users" />
-              <div class="grow">
-                <div style="font-weight:800">Paruošk būrį</div>
-                <small>Skyriai, kariai, užduotis ir kvietimai – 5 žingsniai</small>
-              </div>
-              <Icon name="chev" />
-            </div>
-          </a>
-        )}
-
-        <NowCard pkg={pkg} me={me} s={s} />
-
-        <div class="grid2">
-          <div class="card tight">
-            <div class="kicker">Dabar</div>
-            <div class="big mono">{toDTG(now).slice(0, 8)}</div>
-            <small class="mono">{toDTG(now).slice(9)}</small>
+        {alerts.length > 0 && (
+          <div class="stack tight">
+            {alerts.map((a) => (
+              <a href={a.href} class={`alert ${a.cls}`}>
+                <Icon name={a.icon} />
+                <div class="grow">
+                  <b>{a.title}</b>
+                  {a.sub && <small>{a.sub}</small>}
+                </div>
+                <Icon name="chev" size={16} />
+              </a>
+            ))}
           </div>
-          <div class="card tight">
+        )}
+
+        <div class="status-row">
+          <div>
+            <div class="kicker">Dabar</div>
+            <div class="v mono">{hhmm(now)}</div>
+            <small class="mono">{toDTG(now).slice(0, 2) + ' ' + toDTG(now).slice(8)}</small>
+          </div>
+          <a href="#/misija">
             <div class="kicker">Kitas laikas</div>
             {next ? (
               <>
-                <div class="big mono">{hhmm(next.d)}</div>
-                <small class="countdown">
-                  {next.label} · {fmtCountdown(next.d - now)}
-                </small>
+                <div class="v mono">{hhmm(next.d)}</div>
+                <small class="countdown">{next.label}</small>
               </>
             ) : (
-              <div class="muted">–</div>
+              <div class="v muted">–</div>
             )}
-          </div>
+          </a>
+          {(isCp || cp.active.length > 0 || gN.cur.length > 0) && (
+            <a href={cp.active.length || isCp ? '#/vadaviete' : '#/vadaviete/budejimas'}>
+              <div class="kicker">{cp.active.length || isCp ? 'Lauke' : 'Budi'}</div>
+              {cp.active.length || isCp ? (
+                <>
+                  <div class="v">{cp.active.reduce((a, o) => a + o.n, 0)}</div>
+                  <small>{cp.active.length} gr.</small>
+                </>
+              ) : (
+                <div class="v" style="font-size:15px">{gN.cur.map(names).join(', ')}</div>
+              )}
+            </a>
+          )}
         </div>
 
-        <a href="#/rysiai" class="card pw-card" style="margin-top:12px">
+        <a href="#/rysiai" class="card pw-card">
           <div class="grow">
             <div class="kicker">Slaptažodis{pw?.until ? ` · iki ${hhmm(new Date(pw.until))}` : ''}</div>
             <div class="huge mono">{pw ? `${pw.challenge} / ${pw.reply}` : '–'}</div>
@@ -158,26 +181,28 @@ export function Home({ me }) {
           {pw?.visual?.a && <PhotoThumb id={pw.visual.a} label="Ats." size={54} />}
         </a>
 
-        <RoleCard me={me} pkg={pkg} pending={pending} s={s} />
+        <NowCard pkg={pkg} me={me} s={s} />
 
-        <div class="stack tight" style="margin-top:16px">
+        <QuickActions me={me} pkg={pkg} s={s} isCp={isCp} />
+
+        <div class="stack tight">
           {times.length > 0 && (
-            <Collapse title="Laikai" sub={next ? `Kitas: ${next.label} ${hhmm(next.d)}` : ''}>
+            <Collapse title="Laikai" sub={next ? `Kitas: ${next.label} ${hhmm(next.d)} · ${fmtCountdown(next.d - now)}` : ''}>
               <div class="timeline">
-                {times.map((t) => (
-                  <div class={`t ${t.d < now ? 'past' : ''} ${next && t.id === next.id ? 'next' : ''}`}>
-                    <span class="mono">{toDTG(t.d).slice(0, 8)}</span>
+                {times.map((x) => (
+                  <div class={`t ${x.d < now ? 'past' : ''} ${next && x.id === next.id ? 'next' : ''}`}>
+                    <span class="mono">{toDTG(x.d).slice(0, 8)}</span>
                     <span>
-                      {t.label}
-                      {t.nvk ? ' (NVK)' : ''}
+                      {x.label}
+                      {x.nvk ? ' (NVK)' : ''}
                     </span>
-                    <small class="countdown">{t.d > now ? fmtCountdown(t.d - now) : ''}</small>
+                    <small class="countdown">{x.d > now ? fmtCountdown(x.d - now) : ''}</small>
                   </div>
                 ))}
               </div>
             </Collapse>
           )}
-          {squad && !['SKV', 'GV'].includes(me.role) && (
+          {squad && (
             <Collapse title={squad.name} sub={`${membersOfUnit(pkg, squad.id).length} kar.`}>
               {membersOfUnit(pkg, squad.id).map((m) => (
                 <Who pkg={pkg} m={m} />
@@ -193,151 +218,49 @@ export function Home({ me }) {
               ))}
             </ul>
           </Collapse>
-        <Collapse title="Patikra prieš išvykstant" sub={`${myChecks.filter((c) => checks[c]).length} / ${myChecks.length}`}>
-          {myChecks.map((c) => (
-            <label class={`check ${checks[c] ? 'done' : ''}`}>
-              <input type="checkbox" checked={!!checks[c]} onChange={(e) => updateLocal((l) => ({ ...l, checks: { ...l.checks, [c]: e.currentTarget.checked } }))} />
-              <span>{c}</span>
-            </label>
-          ))}
-          <button class="btn-sm" onClick={() => updateLocal((l) => ({ ...l, checks: {} }))}>
-            Išvalyti
-          </button>
-        </Collapse>
+          <Collapse title="Patikra prieš išvykstant" sub={`${myChecks.filter((c) => checks[c]).length} / ${myChecks.length}`}>
+            {myChecks.map((c) => (
+              <label class={`check ${checks[c] ? 'done' : ''}`}>
+                <input type="checkbox" checked={!!checks[c]} onChange={(e) => updateLocal((l) => ({ ...l, checks: { ...l.checks, [c]: e.currentTarget.checked } }))} />
+                <span>{c}</span>
+              </label>
+            ))}
+            <button class="btn-sm" onClick={() => updateLocal((l) => ({ ...l, checks: {} }))}>
+              Išvalyti
+            </button>
+          </Collapse>
         </div>
       </main>
     </>
   );
 }
 
-function RoleCard({ me, pkg, pending, s }) {
+// Greiti veiksmai pagal pareigas – po vieną eilutę, be perteklinės informacijos
+function QuickActions({ me, pkg, s, isCp }) {
   const role = me.role;
-  if (role === 'BV') {
-    const all = members(pkg);
-    const mission = pkg.sections.mission.data;
-    const steps = [
-      { ok: all.length > 4, label: `Sudėtis (${all.length} kar.)`, href: '#/sudetis' },
-      { ok: !!(mission.task || mission.task5?.what), label: 'Įsakymas: uždavinys', href: '#/misija/redaguoti' },
-      { ok: (pkg.sections.comms.data.passwords || []).length > 0, label: 'Ryšiai ir slaptažodžiai', href: '#/rysiai' },
-      { ok: (pkg.sections.map.data.features || []).length > 0, label: 'Žemėlapio taškai', href: '#/zemelapis' },
-      { ok: !!s.gh.token, label: 'Skelbimas internetu', href: '#/sinchronizacija' }
-    ];
-    const todo = steps.filter((st) => !st.ok);
-    return (
-      <Card title="Valdymas" kicker="Būrio vadas" style="margin-top:12px">
-        <div class="stack tight">
-          {todo.map((st) => (
-            <a href={st.href} class="row" style="text-decoration:none;color:inherit;padding:4px 0">
-              <span class={`dot ${st.ok ? 'ok' : 'warn'}`} />
-              <span class="grow">{st.label}</span>
-              <Icon name="chev" size={16} />
-            </a>
-          ))}
-        </div>
-        <div class="btn-row" style="margin-top:12px">
-          <a class="btn btn-primary" href="#/sudetis">
-            <Icon name="users" /> Kvietimai
-          </a>
-          <a class="btn" href="#/sinchronizacija">
-            <Icon name="upload" /> Skelbti{pending.length ? ` (${pending.length})` : ''}
-          </a>
-        </div>
-      </Card>
-    );
-  }
-  if (role === 'SKV') {
-    const squad = squadOfMember(pkg, me);
-    if (!squad) return null;
-    return (
-      <Card title={squad.name} kicker="Mano skyrius" class="accent" style="margin-top:12px" action={<a class="btn btn-sm" href={`#/sudetis/${squad.id}`}>Tvarkyti</a>}>
-        {membersOfUnit(pkg, squad.id).map((m) => (
-          <Who pkg={pkg} m={m} />
-        ))}
-        {pending.length > 0 && (
-          <a class="btn btn-sm btn-primary" style="margin-top:10px" href="#/sinchronizacija">
-            Išsiųsti pakeitimus BV ({pending.length})
-          </a>
-        )}
-      </Card>
-    );
-  }
-  if (role === 'GV') {
-    const team = unitById(pkg, me.unitId);
-    if (!team || team.kind !== 'team') return null;
-    return (
-      <Card title={team.name} kicker="Mano grandis" style="margin-top:12px">
-        {members(pkg).filter((m) => m.unitId === team.id).map((m) => (
-          <Who pkg={pkg} m={m} />
-        ))}
-      </Card>
-    );
-  }
+  const squad = squadOfMember(pkg, me);
+  const a = [];
+  if (isCp) a.push({ href: '#/vadaviete', icon: 'flag', label: 'Vadavietė', primary: true });
+  if (role === 'BV') a.push({ href: '#/sudetis', icon: 'users', label: 'Kvietimai' });
   if (role === 'BVP') {
-    const { total, ok, pct } = personnelSummary(pkg);
-    const all = { length: total };
-    return (
-      <Card title="Aprūpinimas" kicker="BVP" class="accent" style="margin-top:12px">
-        <div class="row between">
-          <div>
-            <div class="kicker">Personalas</div>
-            <div class="big">{ok}/{all.length} · {pct}%</div>
-          </div>
-          <span class={`chip ${pct >= 80 ? 'ok' : pct >= 60 ? 'warn' : 'bad'}`}>{ceColor(pct)}</span>
-        </div>
-        <div class="btn-row" style="margin-top:10px">
-          <a class="btn btn-primary" href="#/inventorius">
-            <Icon name="box" /> Inventorius
-          </a>
-          <a class="btn" href="#/raportai/sitrep">SITREP</a>
-        </div>
-      </Card>
-    );
+    const { ok, total, pct } = personnelSummary(pkg);
+    a.push({ href: '#/inventorius', icon: 'box', label: `Aprūpinimas ${ok}/${total} · ${pct}%` }, { href: '#/raportai/sitrep', icon: 'report', label: 'SITREP' });
   }
   if (role === 'PAR') {
-    const ccp = (pkg.sections.map.data.features || []).filter((f) => f.kind === 'CCP');
     const active = (s.local.casualties || []).filter((c) => c.state !== 'evakuotas').length;
-    return (
-      <Card title="Medikas" kicker="Paramedikas" class="accent" style="margin-top:12px">
-        <div class="kv">
-          <dt>Sužeistieji CCP</dt>
-          <dd class="big">{active}</dd>
-          {ccp.map((f) => (
-            <>
-              <dt>{f.name}</dt>
-              <dd class="mono">{toMGRS(f.coords[0][0], f.coords[0][1])}</dd>
-            </>
-          ))}
-        </div>
-        <div class="btn-row" style="margin-top:10px">
-          <a class="btn btn-primary" href="#/medikas">
-            <Icon name="med" /> Sužeistieji
-          </a>
-          <a class="btn" href="#/raportai/medevac">MEDEVAC</a>
-        </div>
-      </Card>
-    );
+    a.push({ href: '#/medikas', icon: 'med', label: `Sužeistieji${active ? ` (${active})` : ''}`, primary: !!active }, { href: '#/raportai/medevac', icon: 'report', label: 'MEDEVAC' });
   }
-  if (role === 'RYS') {
-    const c = pkg.sections.comms.data;
-    return (
-      <Card title="Ryšiai" kicker="Ryšininkas" class="accent" style="margin-top:12px" action={<a class="btn btn-sm" href="#/rysiai">Atidaryti</a>}>
-        <table class="simple">
-          <tr>
-            <th>Tinklas</th>
-            <th>P</th>
-            <th>A</th>
-          </tr>
-          {(c.nets || []).map((n) => (
-            <tr>
-              <td>{n.name}</td>
-              <td class="mono">{n.primary || '–'}</td>
-              <td class="mono">{n.alt || '–'}</td>
-            </tr>
-          ))}
-        </table>
-        {c.radioChecks && <p style="margin-top:8px"><small>Ryšio patikros: </small>{c.radioChecks}</p>}
-      </Card>
-    );
-  }
-  return null;
+  if (role === 'RYS') a.push({ href: '#/rysiai', icon: 'radio', label: 'Ryšiai' });
+  if (role === 'SKV' && squad) a.push({ href: `#/sudetis/${squad.id}`, icon: 'users', label: squad.name });
+  if (!['BV', 'BVP', 'PAR', 'RYS'].includes(role)) a.push({ href: '#/raportai/salute', icon: 'report', label: 'SALUTE' });
+  a.push({ href: '#/zemelapis', icon: 'map', label: 'Žemėlapis' });
+  return (
+    <div class="quick">
+      {a.map((x) => (
+        <a class={`btn btn-sm ${x.primary ? 'btn-primary' : ''}`} href={x.href}>
+          <Icon name={x.icon} size={16} /> {x.label}
+        </a>
+      ))}
+    </div>
+  );
 }

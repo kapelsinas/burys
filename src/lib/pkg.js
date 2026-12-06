@@ -100,12 +100,17 @@ export function membersOfUnit(pkg, unitId) {
 export const leaderOf = (pkg, squadId) => members(pkg).find((m) => m.role === 'SKV' && sectionUnitId(pkg, m.unitId) === squadId);
 
 // ---------- teisės ----------
+// Vadavietės įrašus veda vadai ir ryšininkas – kiekvienas savo sekcijoje, todėl niekas neperrašo kito įrašų
+export const CP_ROLES = ['BV', 'BVP', 'RYS', 'SKV', 'GV'];
+
 export function canEdit(pkg, me, sectionKey) {
   if (!me) return false;
   if (me.role === 'BV') return true;
   if (sectionKey === 'inventory') return me.role === 'BVP';
   if (sectionKey === 'notices') return me.role === 'BVP';
   if (sectionKey === 'comms') return me.role === 'RYS';
+  if (sectionKey === 'guard') return ['BVP', 'SKV'].includes(me.role);
+  if (sectionKey.startsWith('cp:')) return sectionKey === 'cp:' + me.id && CP_ROLES.includes(me.role);
   if (sectionKey.startsWith('smap:')) return me.role === 'SKV' && sectionUnitId(pkg, me.unitId) === sectionKey.slice(5);
   if (sectionKey.startsWith('members:')) {
     const sid = sectionKey.slice(8);
@@ -177,11 +182,13 @@ export const SECTION_LABELS = {
   map: 'Žemėlapis',
   inventory: 'Inventorius',
   notices: 'Pranešimai',
-  library: 'Biblioteka'
+  library: 'Biblioteka',
+  guard: 'Budėjimo grafikas'
 };
 
 export function sectionLabel(pkg, key) {
   if (key.startsWith('members:')) return 'Sudėtis: ' + (unitById(pkg, key.slice(8))?.name || key.slice(8));
+  if (key.startsWith('cp:')) return 'Vadavietė: ' + (memberById(pkg, key.slice(3))?.name || '…');
   if (key.startsWith('smap:')) return 'Žemėlapis: ' + (unitById(pkg, key.slice(5))?.name || key.slice(5));
   return SECTION_LABELS[key] || key;
 }

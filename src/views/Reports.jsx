@@ -8,6 +8,7 @@ import { CoordField, MapPicker, parseIn } from '../components/MapPicker.jsx';
 import { NatoSheet } from '../components/Nato.jsx';
 import { spellLine } from '../lib/nato.js';
 import { ceColor } from '../lib/templates.js';
+import { canCp, logEntry } from '../lib/cp.js';
 import { shareText, copyText } from '../lib/sync.js';
 
 export const REPORTS = {
@@ -65,6 +66,11 @@ function Output({ text, onReset, to, from, name, voice, voiceSub }) {
         <button onClick={async () => (await copyText(text), toast('Nukopijuota'))}>
           <Icon name="copy" /> Kopijuoti
         </button>
+        {canCp() && (
+          <button class="btn-ghost" onClick={() => (logEntry(`${name || 'Raportas'}: ${text.split('\n').slice(1).filter((l) => l.trim()).slice(0, 2).join(' / ').slice(0, 160)}`), toast('Įrašyta į vadavietės žurnalą'))}>
+            <Icon name="flag" /> Į žurnalą
+          </button>
+        )}
         {onReset && (
           <button class="btn-ghost" onClick={() => confirm('Išvalyti formą?') && onReset()}>
             Išvalyti

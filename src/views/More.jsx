@@ -13,6 +13,7 @@ export function More({ me }) {
     [
       'Būrys',
       [
+        { href: '#/vadaviete', icon: 'flag', label: 'Vadavietė', sub: 'Kas lauke, žurnalas, budėjimas' },
         { href: '#/sudetis', icon: 'users', label: 'Sudėtis ir kvietimai' },
         { href: '#/rysiai', icon: 'radio', label: 'Ryšiai ir slaptažodžiai' },
         { href: '#/pranesimai', icon: 'bell', label: 'Pranešimai', sub: unread ? `${unread} nauji` : '' },
