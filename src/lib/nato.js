@@ -37,3 +37,16 @@ export const spellLine = (l) => {
   return k > 0 && k < 30 ? `${l.slice(0, k)} – ${spellText(l.slice(k + 3))}` : spellText(l);
 };
 export const spellReport = (text) => String(text).split('\n').map(spellLine).join('\n');
+
+// Procedūriniai žodžiai: [lietuviškai, angliškai (NATO ACP 125), reikšmė]
+export const PROWORDS = [
+  ['ČIA', 'THIS IS', 'Po jo – tavo šaukinys'],
+  ['PRIIMK', 'OVER', 'Baigiau kalbėti, laukiu atsakymo'],
+  ['BAIGIAU', 'OUT', 'Pokalbis baigtas, atsakymo nereikia'],
+  ['SUPRATAU', 'ROGER', 'Gavau ir supratau'],
+  ['VYKDYSIU', 'WILCO', 'Supratau ir vykdysiu'],
+  ['KARTOK', 'SAY AGAIN', 'Pakartok (galima: „kartok viską po …“)'],
+  ['PERTRAUKA', 'BREAK', 'Trumpa pauzė ilgame pranešime'],
+  ['LAUK', 'WAIT', 'Palauk, tuoj atsakysiu'],
+  ['TAISAU', 'CORRECTION', 'Suklydau, teisingai yra…']
+];

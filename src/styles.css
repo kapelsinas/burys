@@ -392,3 +392,5 @@ button.map-info { display: block; text-align: left; font: inherit; color: var(--
 .tf-handle.move { background: rgba(255, 212, 0, 0.9); }
 .tf-handle.rot { background: #fff; }
 .tf-steps button { flex: 1; font-weight: 800; }
+
+.radio-steps { margin: 0 0 8px; padding-left: 22px; display: grid; gap: 4px; }

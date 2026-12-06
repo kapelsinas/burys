@@ -42,7 +42,7 @@ Sudėtis → karys → „Žiūrėti jo akimis“ (arba Nustatymai): programa ro
 
 ## Raportai balsu
 
-Prie kiekvieno raporto – „Kaip perduoti balsu“ (kreipinys, po 3 eilutes su „Pertrauka“, „Baigiau“) ir „Kaip tarti (NATO)“: kodai ir koordinatės NATO abėcėle. Visa abėcėlė – Žodyne.
+Prie kiekvieno raporto – „Kaip perduoti balsu“: kam – čia aš – tekstas (po 3 eilutes su „Pertrauka“) – „Priimk“, gavėjas atsako „Supratau, baigiau“. „Kaip tarti (NATO)“ – kodai ir koordinatės NATO abėcėle. Žodyne – „Radijo procedūra“ (kvietimo tvarka, pavyzdys, procedūriniai žodžiai) ir visa NATO abėcėlė.
 
 ## Slaptažodžiai
 
