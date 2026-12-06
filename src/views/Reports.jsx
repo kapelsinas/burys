@@ -39,10 +39,10 @@ function voiceOf(text, to, from, name) {
   const T = to || '…';
   const F = from || '…';
   return [
-    `Tu: „${T}, čia ${F}, turiu ${name}, priimk.“`,
-    `${T}: „${F}, čia ${T}, priimk.“`,
+    `Tu: „${T}, aš ${F}, turiu ${name}, priimk.“`,
+    `${T}: „${F}, aš ${T}, priimk.“`,
     ...chunks.map((c, i) => `Tu: „${c.map(spellLine).join('. ')}. ${i === chunks.length - 1 ? 'Priimk.' : 'Pertrauka.'}“`),
-    `${T}: „Čia ${T}, supratau, baigiau.“`
+    `${T}: „Aš ${T}, supratau, baigiau.“`
   ].join('\n');
 }
 
@@ -78,7 +78,7 @@ function Output({ text, onReset, to, from, name, voice, voiceSub }) {
         )}
       </div>
       {v && (
-        <Collapse title="Kaip perduoti balsu" sub={voiceSub || 'Kam – čia aš – tekstas – „Priimk“'}>
+        <Collapse title="Kaip perduoti balsu" sub={voiceSub || 'Kam – aš (šaukinys) – tekstas – „Priimk“'}>
           <div class="output">{v}</div>
           <small style="display:block;margin-top:6px">„Priimk“ – lauki atsakymo. „Baigiau“ – pokalbis baigtas. Kartu jų nesakyk. Daugiau – Žodynas → Radijo procedūra.</small>
         </Collapse>
@@ -96,7 +96,7 @@ function Header({ d, set }) {
   );
 }
 
-const hdr = (d, title) => `${d.to || '…'}, čia ${d.from || '…'}. ${title}. ${toDTG(new Date())}`;
+const hdr = (d, title) => `${d.to || '…'}, aš ${d.from || '…'}. ${title}. ${toDTG(new Date())}`;
 
 function useDefaults(me) {
   const s = getState();
@@ -260,7 +260,7 @@ function Medevac({ me }) {
     `8 – ${compact(d.l8)}`,
     `9 – ${d.l9}`
   ].join('\n');
-  const voice = `Tu: „${d.to}, čia ${d.from}, turiu MEDEVAC, priimk.“\n${d.to}: „${d.from}, čia ${d.to}, priimk.“\nTu: „Pirma – ${d.l1}. Antra – ${d.l2}. Trečia – ${radio(d.l3)}. Ketvirta – ${d.l4.map((x) => PHON[x]).join(', ')}. Penkta – ${radio(d.l5)}. Pertrauka.“\nTu: „Šešta – ${PHON[d.l6]}. Septinta – ${PHON[d.l7]}. Aštunta – ${radio(d.l8)}. Devinta – ${PHON[d.l9]}. Priimk.“\n${d.to}: „Čia ${d.to}, supratau, baigiau.“`;
+  const voice = `Tu: „${d.to}, aš ${d.from}, turiu MEDEVAC, priimk.“\n${d.to}: „${d.from}, aš ${d.to}, priimk.“\nTu: „Pirma – ${d.l1}. Antra – ${d.l2}. Trečia – ${radio(d.l3)}. Ketvirta – ${d.l4.map((x) => PHON[x]).join(', ')}. Penkta – ${radio(d.l5)}. Pertrauka.“\nTu: „Šešta – ${PHON[d.l6]}. Septinta – ${PHON[d.l7]}. Aštunta – ${radio(d.l8)}. Devinta – ${PHON[d.l9]}. Priimk.“\n${d.to}: „Aš ${d.to}, supratau, baigiau.“`;
   const Counts = ({ line, opts }) => (
     <div class="stack tight">
       {opts.map(([k, l]) => (
@@ -382,7 +382,7 @@ function Ugnis({ me }) {
   const calcNote = d.method !== 'GRID' && tg && obs ? `Taikinys ${d.tgt} · ${Math.round(distance(obs, tg))} m nuo stebėtojo` : '';
   const loc = d.method === 'GRID' ? `Grid ${d.grid || '…'}` : d.method === 'POLAR' ? `Direction ${d.dir || '…'}, distance ${d.dist || '…'}${d.ud ? ', ' + d.ud : ''}` : `${d.kp || '…'}: direction ${d.dir || '…'}${d.lr ? ', ' + d.lr : ''}${d.ap ? ', ' + d.ap : ''}${d.ud ? ', ' + d.ud : ''}`;
   const text = [
-    `1) ${d.fdc || 'UVC'}, čia ${d.obs || '…'}, ${d.mission}${d.method !== 'GRID' ? ', ' + d.method : ''}${d.target ? ', ' + d.target : ''}, over.`,
+    `1) ${d.fdc || 'UVC'}, aš ${d.obs || '…'}, ${d.mission}${d.method !== 'GRID' ? ', ' + d.method : ''}${d.target ? ', ' + d.target : ''}, over.`,
     `2) ${loc}, over.`,
     `3) ${d.desc || '…'}${d.moe ? ', ' + d.moe : ''}${d.moc ? ', ' + d.moc : ''}${d.mof ? ', ' + d.mof : ''}, over.`
   ].join('\n');

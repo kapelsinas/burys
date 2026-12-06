@@ -41,7 +41,7 @@ A padalinys · B I klasė (davinys, vanduo) · C ginklai · D transportas · E k
 
 ## Artilerijos / minosvaidžių ugnies iškvietimas
 
-1. „(UVC), čia (stebėtojas), AF / FFE, (POLAR / SHIFT), (taikinys), over.“
+1. „(UVC), aš (stebėtojas), AF / FFE, (POLAR / SHIFT), (taikinys), over.“
 2. Vieta: GRID – koordinatės; POLAR – kryptis, atstumas, U/D; SHIFT – nuo žinomo taško: kryptis, L/R, +/−, U/D.
 3. Taikinio apibūdinimas, MOE, MOC (WR, AMC, TOT), MOF.
 

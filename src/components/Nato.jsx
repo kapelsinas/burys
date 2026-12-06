@@ -28,7 +28,7 @@ export function RadioGuide() {
             <b>Kam</b> – kviečiamo šaukinys
           </li>
           <li>
-            <b>Čia</b> + tavo šaukinys
+            <b>Aš</b> + tavo šaukinys
           </li>
           <li>
             <b>Tekstas</b>
@@ -41,10 +41,10 @@ export function RadioGuide() {
       </div>
       <div class="card">
         <div class="kicker" style="margin-bottom:6px">Pavyzdys</div>
-        <div class="output">{`Tu: „A1, čia B2, priimk.“
-A1: „B2, čia A1, priimk.“
-Tu: „A1, čia B2, užėmėme poziciją, priimk.“
-A1: „Čia A1, supratau, baigiau.“`}</div>
+        <div class="output">{`Tu: „A1, aš B2, priimk.“
+A1: „B2, aš A1, priimk.“
+Tu: „A1, aš B2, užėmėme poziciją, priimk.“
+A1: „Aš A1, supratau, baigiau.“`}</div>
       </div>
       <div>
         <div class="kicker" style="margin-bottom:6px">Procedūriniai žodžiai</div>
